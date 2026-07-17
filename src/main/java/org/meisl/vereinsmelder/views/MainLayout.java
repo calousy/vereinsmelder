@@ -9,18 +9,27 @@ import com.vaadin.flow.component.html.*;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.menubar.MenuBar;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.Scroller;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.sidenav.SideNav;
 import com.vaadin.flow.component.sidenav.SideNavItem;
+import com.vaadin.flow.dom.Style;
+import com.vaadin.flow.router.AfterNavigationEvent;
+import com.vaadin.flow.router.AfterNavigationObserver;
 import com.vaadin.flow.router.PageTitle;
-import com.vaadin.flow.server.StreamResource;
 import com.vaadin.flow.server.auth.AccessAnnotationChecker;
+import com.vaadin.flow.server.auth.AnonymousAllowed;
+import com.vaadin.flow.server.streams.DownloadHandler;
+import com.vaadin.flow.server.streams.DownloadResponse;
+import com.vaadin.flow.server.streams.InputStreamDownloadHandler;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 
 import java.io.ByteArrayInputStream;
 import java.util.Optional;
 import java.util.Set;
 
+import org.jspecify.annotations.NonNull;
 import org.meisl.vereinsmelder.data.Role;
 import org.meisl.vereinsmelder.data.entity.User;
 import org.meisl.vereinsmelder.security.AuthenticatedUser;
@@ -34,7 +43,8 @@ import org.meisl.vereinsmelder.views.user.UserSettingsView;
 /**
  * The main view is a top-level placeholder for other views.
  */
-public class MainLayout extends AppLayout {
+@AnonymousAllowed
+public class MainLayout extends AppLayout implements AfterNavigationObserver {
 
     private H2 viewTitle;
 
@@ -61,9 +71,13 @@ public class MainLayout extends AppLayout {
     }
 
     private void addDrawerContent() {
-        H1 appName = new H1("Vereinsmelder");
-        appName.addClassNames(LumoUtility.FontSize.LARGE, LumoUtility.Margin.NONE);
-        Header header = new Header(appName);
+        var appName = new Span("Vereinsmelder");
+        Style style = appName.getStyle();
+        style.setFontWeight(Style.FontWeight.BOLD);
+        style.setTextAlign(Style.TextAlign.CENTER);
+
+        var header = new VerticalLayout(/*appLogo,*/ appName);
+        header.setAlignItems(FlexComponent.Alignment.CENTER);
 
         Scroller scroller = new Scroller(createNavigation());
 
@@ -106,12 +120,7 @@ public class MainLayout extends AppLayout {
         if (maybeUser.isPresent()) {
             User user = maybeUser.get();
 
-            Avatar avatar = new Avatar(user.getName());
-            StreamResource resource = new StreamResource("profile-pic",
-                    () -> new ByteArrayInputStream(user.getProfilePicture()));
-            avatar.setImageResource(resource);
-            avatar.setThemeName("xsmall");
-            avatar.getElement().setAttribute("tabindex", "-1");
+            Avatar avatar = getAvatar(user);
 
             MenuBar userMenu = new MenuBar();
             userMenu.setThemeName("tertiary-inline contrast");
@@ -143,14 +152,26 @@ public class MainLayout extends AppLayout {
         return layout;
     }
 
-    @Override
-    protected void afterNavigation() {
-        super.afterNavigation();
-        viewTitle.setText(getCurrentPageTitle());
+    private static @NonNull Avatar getAvatar(User user) {
+        Avatar avatar = new Avatar(user.getName());
+        InputStreamDownloadHandler inputStreamDownloadHandler = DownloadHandler.fromInputStream(event -> {
+            byte[] profilePicture = user.getProfilePicture();
+            return new DownloadResponse(new ByteArrayInputStream(profilePicture),
+                    "profile-pic", "application/pdf", profilePicture.length);
+        }, "monthly-report.pdf");
+        avatar.setImageHandler(inputStreamDownloadHandler);
+        avatar.setThemeName("xsmall");
+        avatar.getElement().setAttribute("tabindex", "-1");
+        return avatar;
     }
 
     private String getCurrentPageTitle() {
         PageTitle title = getContent().getClass().getAnnotation(PageTitle.class);
         return title == null ? "" : title.value();
+    }
+
+    @Override
+    public void afterNavigation(AfterNavigationEvent event) {
+        viewTitle.setText(getCurrentPageTitle());
     }
 }

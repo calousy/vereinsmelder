@@ -9,6 +9,10 @@ vaadin.launch-browser: true
 vaadin.whitelisted-packages: com.vaadin,org.vaadin,dev.hilla,org.meisl.vereinsmelder
 #spring.jpa.defer-datasource-initialization = true
 
+app.database:
+  host: localhost
+  port: 3307
+
 spring:
   jpa:
     hibernate.ddl-auto: none
@@ -17,10 +21,10 @@ spring:
         format_sql: true
 
   datasource:
-    url: jdbc:mariadb://${DOCKER_HOST_IP:localhost:3306}/vereinsmelder?createDatabaseIfNotExist=true
-    username: root
-    password: notSecureChangeMe
     driver-class-name: org.mariadb.jdbc.Driver
+    url: jdbc:mariadb://${app.database.host}:${app.database.port}/vereinsmelder?createDatabaseIfNotExist=true
+    username: ${SPRING_DATASOURCE_USERNAME:root}
+    password: ${SPRING_DATASOURCE_PASSWORD:notSecureChangeMe}
 
   liquibase.enabled: true
 

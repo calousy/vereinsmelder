@@ -1,15 +1,18 @@
 package org.meisl.vereinsmelder.views.masterdata.user;
 
+import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.formlayout.FormLayout;
-import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.Binder;
+import org.jspecify.annotations.NonNull;
 import org.meisl.vereinsmelder.data.entity.Club;
 import org.meisl.vereinsmelder.data.entity.User;
+import org.meisl.vereinsmelder.data.service.ClubService;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
-import java.util.List;
 import java.util.UUID;
 
 public class EditUserDialog extends ConfirmDialog {
@@ -20,7 +23,7 @@ public class EditUserDialog extends ConfirmDialog {
         return user;
     }
 
-    public EditUserDialog(User user, List<Club> clubList) {
+    public EditUserDialog(User user, ClubService clubService) {
         this.user = user;
 
         setCancelable(true);
@@ -34,10 +37,7 @@ public class EditUserDialog extends ConfirmDialog {
         TextField firstnameTf = new TextField();
         TextField lastnameTf = new TextField();
         EmailField email = new EmailField();
-        Select<Club> clubSelect = new Select<>();
-        clubSelect.setLabel("Verein");
-        clubSelect.setItems(clubList);
-        clubSelect.setItemLabelGenerator(Club::getName);
+        ComboBox<Club> clubSelect = getClubComboBox(clubService);
         fl.addFormItem(usernameTf, "Benutzername");
         fl.addFormItem(firstnameTf, "Vorname");
         fl.addFormItem(lastnameTf, "Nachname");
@@ -58,5 +58,25 @@ public class EditUserDialog extends ConfirmDialog {
         //userBinder.bind(passwordField, User::getHashedPassword, User::setHashedPassword);
 
         userBinder.setBean(user);
+    }
+
+    private static @NonNull ComboBox<Club> getClubComboBox(ClubService clubService) {
+        ComboBox<Club> clubSelect = new ComboBox<>();
+        clubSelect.setLabel("Verein");
+        clubSelect.setItemsWithFilterConverter(query -> {
+            String filterValue = query.getFilter().orElse("");
+            return clubService.findByContainsName(filterValue, PageRequest.of(query.getPage(), query.getPageSize(), Sort.by("name"))).stream();
+        }, textFilter -> {
+            if ((textFilter == null) || textFilter.isEmpty()) {
+                return null;
+            }
+            try {
+                return textFilter;
+            } catch (Exception e) {
+                return null;
+            }
+        });
+        clubSelect.setItemLabelGenerator(Club::getName);
+        return clubSelect;
     }
 }

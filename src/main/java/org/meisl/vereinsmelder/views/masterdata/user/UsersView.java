@@ -20,6 +20,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import jakarta.annotation.security.RolesAllowed;
+import org.springframework.data.domain.Sort;
+
 import java.util.List;
 
 @PageTitle("Stammdaten - Benutzer")
@@ -67,8 +69,8 @@ public class UsersView extends VerticalLayout {
     }
 
     private void editUser(User user) {
-        List<Club> clubList = clubService.list(Pageable.unpaged()).stream().toList();
-        EditUserDialog dialog = new EditUserDialog(user, clubList);
+        List<Club> clubList = clubService.list(Pageable.unpaged(Sort.by("name"))).stream().toList();
+        EditUserDialog dialog = new EditUserDialog(user, clubService);
         dialog.addConfirmListener(listener -> {
             userService.update(dialog.getUser());
             grid.getDataProvider().refreshAll();

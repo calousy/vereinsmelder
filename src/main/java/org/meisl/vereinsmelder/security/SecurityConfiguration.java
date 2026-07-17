@@ -1,6 +1,6 @@
 package org.meisl.vereinsmelder.security;
 
-import com.vaadin.flow.spring.security.VaadinWebSecurity;
+import com.vaadin.flow.spring.security.VaadinSecurityConfigurer;
 import org.meisl.vereinsmelder.views.login.LoginView;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -9,10 +9,11 @@ import org.springframework.security.config.annotation.web.builders.WebSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
 
 @EnableWebSecurity
 @Configuration
-public class SecurityConfiguration extends VaadinWebSecurity {
+public class SecurityConfiguration {
 
     public static final String LOGOUT_URL = "/";
 
@@ -21,21 +22,26 @@ public class SecurityConfiguration extends VaadinWebSecurity {
         return new BCryptPasswordEncoder();
     }
 
-    @Override
-    protected void configure(HttpSecurity http) throws Exception {
-        http.authorizeHttpRequests(authorizeHttpRequests ->
-                authorizeHttpRequests.requestMatchers("/public/**",
-                        "/images/**").permitAll());
+    @Bean
+    SecurityFilterChain securityFilterChain(HttpSecurity http) {
+        // You can add any possible extra configurations of your own
+        // here - the following is just an example:
+        http.rememberMe(customizer -> customizer.alwaysRemember(false));
 
-        super.configure(http);
+        // Configure your static resources with public access before calling
+        // VaadinSecurityConfigurer.vaadin() as it adds final anyRequest matcher
+        http.authorizeHttpRequests(auth -> {
+            auth.requestMatchers("/admin/**").hasAnyRole("admin")
+                    .requestMatchers("/public/**").permitAll();
+        });
 
-        setLoginView(http, LoginView.class, LOGOUT_URL);
-    }
+        http.with(VaadinSecurityConfigurer.vaadin(), configurer -> {
+            // This is important to register your login view to the
+            // view access checker mechanism:
+            configurer.loginView(LoginView.class);
+        });
 
-    @Override
-    public void configure(WebSecurity web) throws Exception {
-        // Customize your WebSecurity configuration.
-        super.configure(web);
+        return http.build();
     }
 
 }

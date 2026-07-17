@@ -40,7 +40,7 @@ import java.util.UUID;
 @Route(value = "wettbewerb", layout = MainLayout.class)
 @AnonymousAllowed
 public class CompetitionView extends VerticalLayout implements
-        HasUrlParameter<UUID> {
+        HasUrlParameter<String> {
 
     public static final String DATE_TIME_PATTERN = "dd.MM.YYYY HH:M:ss";
     private final AuthenticatedUser authenticatedUser;
@@ -183,8 +183,8 @@ public class CompetitionView extends VerticalLayout implements
     }
 
     @Override
-    public void setParameter(BeforeEvent beforeEvent, UUID uuid) {
-        Optional<Competition> competition = competitionService.get(uuid);
+    public void setParameter(BeforeEvent beforeEvent, String uuid) {
+        Optional<Competition> competition = competitionService.get(UUID.fromString(uuid));
         this.competition = competition.orElseThrow();
         h2.setText(this.competition.getName());
     }

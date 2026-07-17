@@ -37,6 +37,10 @@ public class ClubService {
         return repository.findAll(pageable);
     }
 
+    public Page<Club> findByContainsName(String name, Pageable pageable) {
+        return repository.findByNameContainingIgnoreCase(name, pageable);
+    }
+
     public int count() {
         return (int) repository.count();
     }
