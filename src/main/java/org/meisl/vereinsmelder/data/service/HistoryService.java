@@ -20,7 +20,7 @@ public class HistoryService {
         this.clock = clock;
     }
 
-    void record(RegistrationEvent.Type type, Team team, User actor) {
+    RegistrationEvent record(RegistrationEvent.Type type, Team team, User actor) {
         RegistrationEvent event = new RegistrationEvent();
         event.setType(type);
         event.setCompetitionId(team.getCompetition().getId());
@@ -30,7 +30,7 @@ public class HistoryService {
         event.setHappenedAt(LocalDateTime.now(clock));
         event.setActorName(actor.getFullName());
         event.setByAdmin(!actor.isApprovedFor(team.getClub()));
-        repository.save(event);
+        return repository.save(event);
     }
 
     /** Newest first. Admins see everything, clubs their own entries, everybody else nothing. */

@@ -26,6 +26,20 @@ Vorname, Nachname, Passnummer und Verein. Der Zugang kommt aus Umgebungsvariable
 | `DATABRICKS_TOKEN` | Zugriffstoken mit Leserecht auf die Tabelle (nicht einchecken) |
 | `DATABRICKS_PASS_TABLE` | optional, Standard `eisstocksportkreis200.paesse.paesse` |
 
+## E-Mail
+
+Für „Passwort vergessen“ und die Bestätigungen an die Manager eines Vereins. Fehlt `MAIL_HOST`, `MAIL_FROM` oder
+`APP_BASE_URL`, verschickt die App keine Mails.
+
+| Variable | Bedeutung |
+|---|---|
+| `MAIL_HOST` | Mailserver (SMTP) |
+| `MAIL_PORT` | optional, Standard `587` (STARTTLS) |
+| `MAIL_SSL` | `true` für Port 465, sonst weglassen |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | Zugang zum Mailserver (nicht einchecken) |
+| `MAIL_FROM` | Absenderadresse |
+| `APP_BASE_URL` | öffentliche Adresse der App für die Links, z. B. `https://melden.example.org` |
+
 ## Deploying to Production
 
 To create a production build, call `mvnw clean package -Pproduction` (Windows),
