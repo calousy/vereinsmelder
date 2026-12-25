@@ -6,10 +6,8 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.html.Table;
 import com.vaadin.flow.component.html.TableRow;
 import java.time.LocalDate;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.meisl.vereinsmelder.data.DataTest;
@@ -36,15 +34,15 @@ class StartkartenViewTest extends DataTest {
 
     void team(int playerCount) {
         Club club = club("SV Mehring");
-        Set<UUID> ids = new HashSet<>();
+        Player[] lineup = new Player[playerCount];
         for (int i = 1; i <= playerCount; i++) {
             Player player = player(club, "20/" + i);
             player.setLastname("Maier" + i);
             player.setPassValidUntil(i == 2 ? null : LocalDate.of(2033, 10, i));
-            ids.add(players.save(player).getId());
+            lineup[i - 1] = players.save(player);
         }
         User admin = user(null, Role.ADMIN);
-        melder.melden(competition.getId(), club.getId(), ids, admin);
+        melder.melden(competition.getId(), club.getId(), lineup(lineup), admin);
     }
 
     StartkartenView view() {
@@ -63,7 +61,7 @@ class StartkartenViewTest extends DataTest {
 
     @Test
     void everyCardHasSixRowsAndEmptyOnesFollowThePlayers() {
-        for (int playerCount : new int[] {5, 2}) {
+        for (int playerCount : new int[] {6, 2}) {
             competition = openCompetition();
             team(playerCount);
             List<Table> tables = all(view()).filter(Table.class::isInstance).map(Table.class::cast).toList();
@@ -83,6 +81,18 @@ class StartkartenViewTest extends DataTest {
                 }
             }
         }
+    }
+
+    @Test
+    void rowsStayWhereTheClubPutThem() {
+        competition = openCompetition();
+        Club club = club("SV Mehring");
+        melder.melden(competition.getId(), club.getId(), Map.of(3, player(club, "20/1").getId()),
+                user(null, Role.ADMIN));
+        Table table = all(view()).filter(Table.class::isInstance).map(Table.class::cast).findFirst().orElseThrow();
+        assertThat(table.getBodyRows()).extracting(row -> row.getElement().getTextRecursively()).containsExactly(
+                "1Mannschaftsführer(in) = C", "2Ersatz-Ma.-führer (in)", "3Spieler (in)MaierSepp20/1",
+                "4Spieler (in)", "5Spieler (in)", "6Spieler (in)");
     }
 
     @Test

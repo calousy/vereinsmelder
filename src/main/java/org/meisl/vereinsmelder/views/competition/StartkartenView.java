@@ -19,7 +19,6 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
 import java.time.format.DateTimeFormatter;
-import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -38,11 +37,9 @@ import org.meisl.vereinsmelder.data.service.LineupService;
 public class StartkartenView extends Div implements HasUrlParameter<String> {
 
     private static final int CARDS_PER_PAGE = 3;
-    /** One more than the app allows, so that somebody can be added by hand. */
-    private static final int ROWS = LineupService.MAX_PLAYERS + 1;
 
     /** Longer texts are printed smaller, on two lines if necessary. */
-    private static final int LONG_TEXT = 17;
+    private static final int LONG_TEXT = 15;
 
     private final CompetitionService competitionService;
     private final LineupService lineupService;
@@ -118,7 +115,7 @@ public class StartkartenView extends Div implements HasUrlParameter<String> {
     private static Table createTable(Team team) {
         Table table = new Table();
         TableColumnGroup widths = table.addColumnGroup();
-        for (String width : new String[] {"3.5%", "13.5%", "18%", "18%", "12%", "11%", "2%", "22%"}) {
+        for (String width : new String[] {"3.5%", "20%", "16%", "16%", "12%", "10.5%", "2%", "20%"}) {
             widths.addColumn().setWidth(width);
         }
         TableRow club = table.addHeaderRow();
@@ -126,18 +123,16 @@ public class StartkartenView extends Div implements HasUrlParameter<String> {
         gap(club);
         club.addHeaderCell("Eintragungen des Schiedsrichters").addClassName("gross");
         TableRow columns = table.addHeaderRow();
-        // The app does not know who leads the team, so this is marked by hand.
-        columns.addHeaderCell("C = Ma.-führer(in), E = Ersatz").setColspan(2);
+        columns.addHeaderCell("").setColspan(2);
         columns.addHeaderCells("Name", "Vorname", "Spielerpaß-Nr.", "gültig bis");
         gap(columns);
         columns.addHeaderCell("Strafen / Bußgelder etc.");
 
-        List<Player> players = team.getPlayers().stream()
-                .sorted(Comparator.comparing(Player::getLastname).thenComparing(Player::getFirstname)).toList();
-        for (int i = 0; i < Math.max(ROWS, players.size()); i++) {
-            TableRow row = table.addRow(String.valueOf(i + 1), "Spieler (in)");
-            if (i < players.size()) {
-                Player player = players.get(i);
+        for (int i = 1; i <= LineupService.ROWS; i++) {
+            TableRow row = table.addRow(String.valueOf(i), i == 1 ? "Mannschaftsführer(in) = C"
+                    : i == 2 ? "Ersatz-Ma.-führer (in)" : "Spieler (in)");
+            Player player = team.getLineup().get(i);
+            if (player != null) {
                 for (String text : List.of(player.getLastname(), player.getFirstname(), player.getPassNumber(),
                         player.getPassValidUntilText())) {
                     row.addDataCell(text).setClassName("lang", text.length() > LONG_TEXT);

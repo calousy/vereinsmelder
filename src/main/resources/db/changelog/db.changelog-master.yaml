@@ -77,3 +77,10 @@ databaseChangeLog:
         - sqlFile:
             path: scripts/11-pass-valid-until.sql
             relativeToChangelogFile: true
+  - changeSet:
+      id: lineup_rows
+      author: Klaus Meisl
+      changes:
+        - sqlFile:
+            path: scripts/12-lineup-rows.sql
+            relativeToChangelogFile: true

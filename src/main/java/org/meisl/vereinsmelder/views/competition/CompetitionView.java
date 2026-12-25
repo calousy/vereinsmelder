@@ -25,6 +25,7 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.meisl.vereinsmelder.components.ClubSelectionDialog;
@@ -239,7 +240,7 @@ public class CompetitionView extends VerticalLayout implements HasUrlParameter<S
     private void openRegistration(Club club) {
         User user = currentUser();
         Meldungen.versuchen(() -> new LineupDialog("Mannschaft melden: " + club.getName(), "Melden",
-                competition.getDate(), playerService.list(club, user), Set.of(), playerIds -> {
+                competition.getDate(), playerService.list(club, user), Map.of(), playerIds -> {
             melderService.melden(competition.getId(), club.getId(), playerIds, currentUser());
             reload();
         }).open());
@@ -248,7 +249,7 @@ public class CompetitionView extends VerticalLayout implements HasUrlParameter<S
     private void openLineup(Team team) {
         User user = currentUser();
         Meldungen.versuchen(() -> new LineupDialog("Startkarte: " + team.getName(), "Speichern",
-                competition.getDate(), playerService.list(team.getClub(), user), team.getPlayers(), playerIds -> {
+                competition.getDate(), playerService.list(team.getClub(), user), team.getLineup(), playerIds -> {
             lineupService.speichern(team.getId(), playerIds, currentUser());
             reload();
         }).open());
@@ -258,7 +259,7 @@ public class CompetitionView extends VerticalLayout implements HasUrlParameter<S
         ClubSelectionDialog dialog = new ClubSelectionDialog(clubService);
         dialog.addConfirmListener(event -> dialog.getSelection().ifPresent(clubs -> {
             Meldungen.versuchen(() -> clubs.forEach(club ->
-                    melderService.melden(competition.getId(), club.getId(), Set.of(), currentUser())));
+                    melderService.melden(competition.getId(), club.getId(), Map.of(), currentUser())));
             reload();
         }));
         dialog.open();
