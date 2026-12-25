@@ -70,8 +70,10 @@ public class UserSettingsView extends VerticalLayout {
         Button saveButton = new Button("Speichern", VaadinIcon.DISC.create());
         saveButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         saveButton.addClickListener(listener -> {
-            userService.updateProfile(user.getId(), user.getFirstname(), user.getLastname(), user.getEmail());
-            Meldungen.erfolg("Gespeichert.");
+            if (Meldungen.versuchen(() -> userService.updateProfile(user.getId(), user.getFirstname(),
+                    user.getLastname(), user.getEmail()))) {
+                Meldungen.erfolg("Gespeichert.");
+            }
         });
 
         Button resetButton = new Button("Zurücksetzen");

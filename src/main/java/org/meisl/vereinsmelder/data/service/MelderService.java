@@ -10,7 +10,9 @@ import org.meisl.vereinsmelder.data.entity.Competition;
 import org.meisl.vereinsmelder.data.entity.RegistrationEvent;
 import org.meisl.vereinsmelder.data.entity.Team;
 import org.meisl.vereinsmelder.data.entity.User;
+import org.meisl.vereinsmelder.data.mail.RegistrationMail;
 import org.meisl.vereinsmelder.data.service.exception.MeldungException;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,10 +25,12 @@ public class MelderService {
     private final ClubRepository clubs;
     private final LineupService lineups;
     private final HistoryService history;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
     public MelderService(TeamRepository teams, CompetitionRepository competitions, ClubRepository clubs,
-                         LineupService lineups, HistoryService history, Clock clock) {
+                         LineupService lineups, HistoryService history, ApplicationEventPublisher events, Clock clock) {
+        this.events = events;
         this.teams = teams;
         this.competitions = competitions;
         this.clubs = clubs;
@@ -66,7 +70,7 @@ public class MelderService {
         team.setUpdated(now);
         team = teams.save(team);
         lineups.zuweisen(team, playerIds);
-        history.record(RegistrationEvent.Type.REGISTERED, team, actor);
+        bestaetigen(history.record(RegistrationEvent.Type.REGISTERED, team, actor), competition);
         return team;
     }
 
@@ -80,7 +84,15 @@ public class MelderService {
         team.setEnabled(false);
         team.setUpdated(LocalDateTime.now(clock));
         teams.save(team);
-        history.record(RegistrationEvent.Type.WITHDRAWN, team, actor);
+        bestaetigen(history.record(RegistrationEvent.Type.WITHDRAWN, team, actor), team.getCompetition());
+    }
+
+    /** The mail goes out once this transaction is through. */
+    private void bestaetigen(RegistrationEvent event, Competition competition) {
+        events.publishEvent(new RegistrationMail(event.getType() == RegistrationEvent.Type.REGISTERED,
+                event.getClubId(), event.getTeamName(), competition.getId(), competition.getName(),
+                competition.getDate(), competition.getRegistrationEnd(), event.getHappenedAt(),
+                event.getActorName(), event.isByAdmin()));
     }
 
     private void pruefen(Competition competition, Club club, User actor) {

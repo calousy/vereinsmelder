@@ -8,6 +8,7 @@ import org.meisl.vereinsmelder.data.Role;
 import org.meisl.vereinsmelder.data.entity.Club;
 import org.meisl.vereinsmelder.data.entity.User;
 import org.meisl.vereinsmelder.data.service.exception.EmailExistsException;
+import org.meisl.vereinsmelder.data.service.exception.MeldungException;
 import org.meisl.vereinsmelder.data.service.exception.UsernameExistsException;
 import org.meisl.vereinsmelder.data.service.exception.WrongPasswordException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,11 +22,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserService {
 
     private final UserRepository repository;
+    private final PasswordResetRepository passwordResets;
 
     public PasswordEncoder passwordEncoder;
 
     @Autowired
-    public UserService(UserRepository repository, PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository repository, PasswordEncoder passwordEncoder,
+                       PasswordResetRepository passwordResets) {
+        this.passwordResets = passwordResets;
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
     }
@@ -44,7 +48,14 @@ public class UserService {
         User stored = repository.findById(id).orElseThrow();
         stored.setFirstname(firstname);
         stored.setLastname(lastname);
-        stored.setEmail(email);
+        String newEmail = email == null ? "" : email.strip();
+        if (!newEmail.equalsIgnoreCase(stored.getEmail() == null ? "" : stored.getEmail())) {
+            if (!newEmail.isEmpty() && repository.findAllByEmail(newEmail).stream().anyMatch(u -> !u.equals(stored))) {
+                throw new MeldungException("Diese E-Mail-Adresse wird schon von einem anderen Konto benutzt.");
+            }
+            passwordResets.removeByUserId(id);
+        }
+        stored.setEmail(newEmail.isEmpty() ? null : newEmail);
         return stored;
     }
 
@@ -73,6 +84,7 @@ public class UserService {
             throw new WrongPasswordException();
         }
         stored.setHashedPassword(passwordEncoder.encode(newPassword));
+        passwordResets.removeByUserId(id);
         return stored;
     }
 

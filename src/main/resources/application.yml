@@ -14,6 +14,10 @@ app.database:
   port: 3307
 
 # Pass list with all players. Read only; without host, warehouse and token the import is switched off.
+# Mails need a server, a sender and the public address of this app; without them no mail is sent.
+app.mail.from: ${MAIL_FROM:}
+app.base-url: ${APP_BASE_URL:}
+
 app.pass-list:
   host: ${DATABRICKS_HOST:}
   warehouse-id: ${DATABRICKS_WAREHOUSE_ID:}
@@ -21,6 +25,19 @@ app.pass-list:
   table: ${DATABRICKS_PASS_TABLE:eisstocksportkreis200.paesse.paesse}
 
 spring:
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    ssl.enabled: ${MAIL_SSL:false} # true for port 465
+    properties.mail.smtp:
+      auth: true
+      starttls.enable: true
+      starttls.required: true
+      connectiontimeout: 10000
+      timeout: 10000
+      writetimeout: 10000
   jpa:
     hibernate.ddl-auto: none
     properties:

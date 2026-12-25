@@ -63,3 +63,10 @@ databaseChangeLog:
         - sqlFile:
             path: scripts/09-approval-and-clubs.sql
             relativeToChangelogFile: true
+  - changeSet:
+      id: password_reset
+      author: Klaus Meisl
+      changes:
+        - sqlFile:
+            path: scripts/10-password-reset.sql
+            relativeToChangelogFile: true
