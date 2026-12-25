@@ -13,14 +13,13 @@ import com.vaadin.flow.data.provider.CallbackDataProvider;
 import com.vaadin.flow.data.provider.ConfigurableFilterDataProvider;
 import com.vaadin.flow.data.provider.DataProvider;
 import com.vaadin.flow.data.provider.SortDirection;
-import com.vaadin.flow.data.renderer.LocalDateRenderer;
-import com.vaadin.flow.data.renderer.LocalDateTimeRenderer;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
 
 import com.vaadin.flow.server.auth.AnonymousAllowed;
 import com.vaadin.flow.spring.data.VaadinSpringDataHelpers;
+import org.meisl.vereinsmelder.components.GermanDates;
 import org.meisl.vereinsmelder.data.entity.Competition;
 import org.meisl.vereinsmelder.data.entity.Team;
 import org.meisl.vereinsmelder.data.filter.CompetitionFilter;
@@ -58,14 +57,16 @@ public class CompetitionsView extends VerticalLayout {
             }
             grid.getUI().ifPresent(ui -> ui.navigate(CompetitionView.class, listener.getItem().getId().toString()));
         });
-        Grid.Column<Competition> dateColumn = grid.addColumn(new LocalDateRenderer<>(Competition::getDate)).setHeader("Datum")
+        Grid.Column<Competition> dateColumn = grid.addColumn(competition ->
+                        competition.getDate() == null ? "" : GermanDates.DATE.format(competition.getDate())).setHeader("Datum")
                 .setAutoWidth(true).setResizable(true).setKey("date").setSortable(true);
         grid.addColumn(Competition::getName).setHeader("Name").setAutoWidth(true).setResizable(true);
         grid.addColumn(Competition::getCategory).setHeader("Kategorie").setAutoWidth(true)
                 .setFlexGrow(0).setResizable(true);
         grid.addColumn(competition -> competition.getVenue() == null ? "" : competition.getVenue().getName())
                 .setHeader("Ort").setAutoWidth(true).setResizable(true);
-        grid.addColumn(new LocalDateTimeRenderer<>(Competition::getRegistrationEnd))
+        grid.addColumn(competition -> competition.getRegistrationEnd() == null ? ""
+                        : GermanDates.DATE_TIME.format(competition.getRegistrationEnd()))
                 .setHeader("Meldefrist").setAutoWidth(true).setResizable(true);
         grid.addColumn(comp -> comp.getTeams().stream()
                         .filter(Team::isEnabled).count())
@@ -103,12 +104,10 @@ public class CompetitionsView extends VerticalLayout {
     }
 
     private void editCompetition(Competition competition) {
-        EditCompetitionDialog dialog = new EditCompetitionDialog(competition, venueService.list());
-        dialog.addConfirmListener(confirmEvent -> {
-            competitionService.update(competition);
+        new EditCompetitionDialog(competition, venueService.list(), changed -> {
+            competitionService.update(changed);
             grid.getDataProvider().refreshAll();
-        });
-        dialog.open();
+        }).open();
     }
 
 }

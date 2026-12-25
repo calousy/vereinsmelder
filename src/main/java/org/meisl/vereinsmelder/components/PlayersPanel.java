@@ -13,10 +13,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
-import java.text.DateFormatSymbols;
 import java.util.Comparator;
-import java.util.List;
-import java.util.Locale;
 import org.meisl.vereinsmelder.data.entity.Club;
 import org.meisl.vereinsmelder.data.entity.Player;
 import org.meisl.vereinsmelder.data.service.PlayerService;
@@ -72,7 +69,7 @@ public class PlayersPanel extends VerticalLayout {
         TextField lastname = new TextField("Name");
         TextField passNumber = new TextField("Passnummer");
         DatePicker validUntil = new DatePicker("Pass gültig bis");
-        validUntil.setI18n(germanCalendar());
+        validUntil.setI18n(GermanDates.calendar());
         validUntil.setValue(player.getPassValidUntil());
         firstname.setValue(player.getFirstname() == null ? "" : player.getFirstname());
         lastname.setValue(player.getLastname() == null ? "" : player.getLastname());
@@ -96,18 +93,6 @@ public class PlayersPanel extends VerticalLayout {
         saveButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         dialog.getFooter().add(new Button("Abbrechen", event -> dialog.close()), saveButton);
         dialog.open();
-    }
-
-    private static DatePicker.DatePickerI18n germanCalendar() {
-        DateFormatSymbols german = DateFormatSymbols.getInstance(Locale.GERMANY);
-        return new DatePicker.DatePickerI18n()
-                .setMonthNames(List.of(german.getMonths()).subList(0, 12))
-                .setWeekdays(List.of(german.getWeekdays()).subList(1, 8))
-                .setWeekdaysShort(List.of("So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"))
-                .setFirstDayOfWeek(1)
-                .setDateFormat("dd.MM.yyyy")
-                .setToday("Heute")
-                .setCancel("Abbrechen");
     }
 
     private void remove(Player player) {
