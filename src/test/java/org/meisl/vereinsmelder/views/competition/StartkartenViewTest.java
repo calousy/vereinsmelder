@@ -16,9 +16,11 @@ import org.meisl.vereinsmelder.data.entity.Club;
 import org.meisl.vereinsmelder.data.entity.Competition;
 import org.meisl.vereinsmelder.data.entity.Player;
 import org.meisl.vereinsmelder.data.entity.User;
+import org.meisl.vereinsmelder.data.entity.Venue;
 import org.meisl.vereinsmelder.data.service.CompetitionService;
 import org.meisl.vereinsmelder.data.service.LineupService;
 import org.meisl.vereinsmelder.data.service.MelderService;
+import org.meisl.vereinsmelder.data.service.VenueService;
 import org.springframework.beans.factory.annotation.Autowired;
 
 class StartkartenViewTest extends DataTest {
@@ -29,6 +31,8 @@ class StartkartenViewTest extends DataTest {
     LineupService lineups;
     @Autowired
     MelderService melder;
+    @Autowired
+    VenueService venues;
 
     Competition competition;
 
@@ -105,6 +109,24 @@ class StartkartenViewTest extends DataTest {
         assertThat(view().getElement().getTextRecursively())
                 .contains("Pass am Wettbewerbstag abgelaufen: ", "Maier1, Sepp (01.10.2033)")
                 .doesNotContain("Maier2, Sepp (");
+    }
+
+    @Test
+    void printsOnlyTheTownOfTheVenue() {
+        Venue venue = new Venue();
+        venue.setName("Stockhalle");
+        venue.setStreet("Hauptstr.");
+        venue.setZip("84561");
+        competition = openCompetition();
+        competition.setVenue(venues.save(venue));
+        competitions.save(competition);
+        team(1);
+        assertThat(byClass(view(), "startkarte-kopf").getFirst().getElement().getTextRecursively()).endsWith("Ort:");
+
+        venue.setToponym("Mehring");
+        venues.save(venue);
+        assertThat(byClass(view(), "startkarte-kopf").getFirst().getElement().getTextRecursively())
+                .endsWith("Ort:Mehring");
     }
 
     @Test
