@@ -22,7 +22,7 @@ Vorname, Nachname, Passnummer und Verein. Der Zugang kommt aus Umgebungsvariable
 | Variable | Bedeutung |
 |---|---|
 | `DATABRICKS_HOST` | Adresse des Workspace, z. B. `dbc-….cloud.databricks.com` |
-| `DATABRICKS_WAREHOUSE_ID` | ID des SQL-Warehouse |
+| `DATABRICKS_WAREHOUSE_ID` | ID des SQL-Warehouse (in Databricks unter *SQL Warehouses*, nicht die Nummer des Workspace) |
 | `DATABRICKS_TOKEN` | Zugriffstoken mit Leserecht auf die Tabelle (nicht einchecken) |
 | `DATABRICKS_PASS_TABLE` | optional, Standard `eisstocksportkreis200.paesse.paesse` |
 

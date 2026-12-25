@@ -18,12 +18,14 @@ class DatabricksPassListSourceTest {
     HttpServer server;
     final Deque<String> responses = new ArrayDeque<>(List.of());
     String requestBody;
+    String requestPath;
     int status = 200;
 
     @BeforeEach
     void start() throws Exception {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        server.createContext("/api/2.0/sql/statements", exchange -> {
+        server.createContext("/", exchange -> {
+            requestPath = exchange.getRequestURI().getRawPath();
             if (exchange.getRequestMethod().equals("POST")) {
                 requestBody = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             }
@@ -64,9 +66,38 @@ class DatabricksPassListSourceTest {
         assertThatThrownBy(() -> source("a.b.c").load()).hasMessageContaining("unvollständig");
         responses.add("{\"status\":{\"state\":\"FAILED\"}}");
         assertThatThrownBy(() -> source("a.b.c").load()).hasMessageContaining("FAILED");
-        status = 403;
-        responses.add("{}");
-        assertThatThrownBy(() -> source("a.b.c").load()).hasMessageContaining("403");
+    }
+
+    void assertRefused(int status, String body, String... hints) {
+        this.status = status;
+        responses.add(body);
+        assertThatThrownBy(() -> source("a.b.c").load()).isInstanceOf(PassListException.class)
+                .hasMessageContainingAll(hints);
+    }
+
+    @Test
+    void namesTheSettingThatIsWrong() {
+        assertRefused(404, "{\"error_code\":\"NOT_FOUND\"}", "DATABRICKS_WAREHOUSE_ID", "Workspace");
+        assertRefused(400, "{\"message\":\"abc is not a valid endpoint id.\"}", "DATABRICKS_WAREHOUSE_ID");
+        assertRefused(401, "", "DATABRICKS_TOKEN");
+        assertRefused(403, "<html>", "DATABRICKS_TOKEN", "Recht");
+        assertRefused(500, "", "500");
+        String failed = "{\"status\":{\"state\":\"FAILED\",\"error\":{\"message\":\"[%s] x\"}}}";
+        assertRefused(200, failed.formatted("TABLE_OR_VIEW_NOT_FOUND"), "DATABRICKS_PASS_TABLE", "a.b.c");
+        assertRefused(200, failed.formatted("UNRESOLVED_COLUMN.WITH_SUGGESTION"), "Spalte", "a.b.c");
+        assertRefused(200, failed.formatted("INSUFFICIENT_PERMISSIONS"), "Leserecht", "a.b.c");
+    }
+
+    @Test
+    void hostMayEndWithSlashesAndAWrongOneIsNamed() {
+        String host = "http://127.0.0.1:" + server.getAddress().getPort();
+        responses.add(done(1));
+        assertThat(new DatabricksPassListSource(" " + host + "// ", " w1 ", " t ", " a.b.c ").load()).hasSize(1);
+        assertThat(requestPath).isEqualTo("/api/2.0/sql/statements");
+        for (String wrong : List.of("http://127.0.0.1:1", "kein host")) {
+            assertThatThrownBy(() -> new DatabricksPassListSource(wrong, "w1", "t", "a.b.c").load())
+                    .isInstanceOf(PassListException.class).hasMessageContaining("DATABRICKS_HOST");
+        }
     }
 
     @Test
