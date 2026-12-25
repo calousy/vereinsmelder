@@ -28,10 +28,12 @@ public class EditClubDialog extends ConfirmDialog {
         TextField vereinNameTf = new TextField();
 
         FormLayout fl = new FormLayout();
-        fl.addFormItem(vereinNameTf, "Verein");
+        vereinNameTf.setLabel("Verein");
+        fl.add(vereinNameTf);
         TextField passListNameTf = new TextField();
         passListNameTf.setHelperText("Nur nötig, wenn der Name dort anders lautet.");
-        fl.addFormItem(passListNameTf, "Name in der Passliste");
+        passListNameTf.setLabel("Name in der Passliste");
+        fl.add(passListNameTf);
         setText(fl);
 
         Binder<Club> clubBinder = new Binder<>();

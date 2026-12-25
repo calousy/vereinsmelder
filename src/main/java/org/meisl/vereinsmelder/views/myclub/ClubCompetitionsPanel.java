@@ -1,7 +1,7 @@
 package org.meisl.vereinsmelder.views.myclub;
 
+import org.meisl.vereinsmelder.components.Abzeichen;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.RouterLink;
@@ -26,7 +26,6 @@ class ClubCompetitionsPanel extends VerticalLayout {
 
     private static Grid<Team> createGrid(List<Team> teams, String emptyText) {
         Grid<Team> grid = new Grid<>();
-        grid.addThemeVariants(GridVariant.LUMO_ROW_STRIPES, GridVariant.LUMO_COMPACT);
         grid.setAllRowsVisible(true);
         grid.setEmptyStateText(emptyText);
         grid.addColumn(team -> {
@@ -38,7 +37,7 @@ class ClubCompetitionsPanel extends VerticalLayout {
             return new RouterLink(competition.getName(), CompetitionView.class, competition.getId().toString());
         }).setHeader("Wettbewerb").setAutoWidth(true);
         grid.addColumn(Team::getName).setHeader("Mannschaft").setAutoWidth(true);
-        grid.addColumn(team -> team.getPlayers().isEmpty() ? "fehlt" : team.getPlayers().size() + " Spieler")
+        grid.addComponentColumn(team -> Abzeichen.startkarte(team.getPlayers().size()))
                 .setHeader("Startkarte").setAutoWidth(true).setFlexGrow(0);
         grid.setItems(teams);
         return grid;

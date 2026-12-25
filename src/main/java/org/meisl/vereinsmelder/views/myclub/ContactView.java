@@ -32,14 +32,22 @@ public class ContactView extends FormLayout {
         TextField mobilePhone = new TextField();
         EmailField emailField = new EmailField();
 
-        addFormItem(firstNameTf, "Vorname");
-        addFormItem(lastNameTf, "Nachname");
-        addFormItem(streetName, "Straße");
-        addFormItem(zipCode, "PLZ");
-        addFormItem(venue, "Ort");
-        addFormItem(phone, "Telefon");
-        addFormItem(mobilePhone, "Handy");
-        addFormItem(emailField, "E-Mail");
+        firstNameTf.setLabel("Vorname");
+        add(firstNameTf);
+        lastNameTf.setLabel("Nachname");
+        add(lastNameTf);
+        streetName.setLabel("Straße");
+        add(streetName);
+        zipCode.setLabel("PLZ");
+        add(zipCode);
+        venue.setLabel("Ort");
+        add(venue);
+        phone.setLabel("Telefon");
+        add(phone);
+        mobilePhone.setLabel("Handy");
+        add(mobilePhone);
+        emailField.setLabel("E-Mail");
+        add(emailField);
 
     }
 }

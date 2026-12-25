@@ -3,7 +3,6 @@ package org.meisl.vereinsmelder.views.masterdata.venue;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.PageTitle;
@@ -24,19 +23,21 @@ public class VenuesView extends VerticalLayout {
     public VenuesView(VenueService venueService) {
         this.venueService = venueService;
 
-        grid.addThemeVariants(GridVariant.LUMO_ROW_STRIPES, GridVariant.LUMO_COMPACT);
         grid.setEmptyStateText("Noch kein Ort angelegt.");
         grid.addColumn(Venue::getName).setHeader("Name");
         grid.addColumn(Venue::getAddress).setHeader("Adresse");
         grid.addComponentColumn(venue -> {
             Button button = new Button(VaadinIcon.EDIT.create(), event -> edit(venue));
-            button.addThemeVariants(ButtonVariant.LUMO_SMALL);
+            button.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
             button.setAriaLabel(venue.getName() + " bearbeiten");
             return button;
         }).setFlexGrow(0).setAutoWidth(true);
 
         Button addButton = new Button("Ort anlegen", VaadinIcon.PLUS.create(), event -> edit(new Venue()));
+        addButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        setSizeFull();
         add(addButton, grid);
+        expand(grid);
         refresh();
     }
 

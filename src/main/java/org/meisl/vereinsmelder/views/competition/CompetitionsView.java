@@ -1,11 +1,15 @@
 package org.meisl.vereinsmelder.views.competition;
 
+import java.util.Objects;
+import org.meisl.vereinsmelder.data.service.MelderService;
+import org.meisl.vereinsmelder.components.Abzeichen;
+import com.vaadin.flow.data.renderer.LitRenderer;
+import com.vaadin.flow.component.grid.ColumnTextAlign;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridSortOrder;
-import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -45,12 +49,14 @@ public class CompetitionsView extends VerticalLayout {
 
 
     public CompetitionsView(@Autowired AuthenticatedUser authenticatedUser,
-                            CompetitionService competitionService, VenueService venueService) {
+                            CompetitionService competitionService, VenueService venueService,
+                            MelderService melderService) {
         this.competitionService = competitionService;
         this.venueService = venueService;
 
         grid = new Grid<>();
-        grid.addThemeVariants(GridVariant.LUMO_ROW_STRIPES, GridVariant.LUMO_COMPACT);
+        grid.addClassName("anklickbar");
+        grid.setEmptyStateText("Zurzeit ist kein Wettbewerb geplant.");
         grid.addItemClickListener(listener -> {
             if (listener.getColumn() == editColumn) {
                 return;
@@ -60,17 +66,21 @@ public class CompetitionsView extends VerticalLayout {
         Grid.Column<Competition> dateColumn = grid.addColumn(competition ->
                         competition.getDate() == null ? "" : GermanDates.DATE.format(competition.getDate())).setHeader("Datum")
                 .setAutoWidth(true).setResizable(true).setKey("date").setSortable(true);
-        grid.addColumn(Competition::getName).setHeader("Name").setAutoWidth(true).setResizable(true);
-        grid.addColumn(Competition::getCategory).setHeader("Kategorie").setAutoWidth(true)
-                .setFlexGrow(0).setResizable(true);
+        grid.addColumn(LitRenderer.<Competition>of("<div class='zweizeilig'><b>${item.name}</b><span>${item.category}</span></div>")
+                        .withProperty("name", competition -> Objects.toString(competition.getName(), ""))
+                        .withProperty("category", competition -> Objects.toString(competition.getCategory(), "")))
+                .setHeader("Wettbewerb").setAutoWidth(true).setFlexGrow(2).setResizable(true);
         grid.addColumn(competition -> competition.getVenue() == null ? "" : competition.getVenue().getName())
                 .setHeader("Ort").setAutoWidth(true).setResizable(true);
         grid.addColumn(competition -> competition.getRegistrationEnd() == null ? ""
                         : GermanDates.DATE_TIME.format(competition.getRegistrationEnd()))
                 .setHeader("Meldefrist").setAutoWidth(true).setResizable(true);
+        grid.addComponentColumn(competition -> Abzeichen.meldung(melderService.istOffen(competition)))
+                .setHeader("Meldung").setAutoWidth(true).setFlexGrow(0);
         grid.addColumn(comp -> comp.getTeams().stream()
                         .filter(Team::isEnabled).count())
-                .setHeader("Gemeldete Mannschaften").setAutoWidth(true).setFlexGrow(0);
+                .setHeader("Mannschaften").setAutoWidth(true).setFlexGrow(0)
+                .setTextAlign(ColumnTextAlign.END);
 
         grid.sort(List.of(new GridSortOrder<>(dateColumn, SortDirection.ASCENDING)));
 
@@ -83,12 +93,14 @@ public class CompetitionsView extends VerticalLayout {
         if (authenticatedUser.isAdmin()) {
             editColumn = grid.addComponentColumn(competition -> {
                 Button button = new Button(VaadinIcon.EDIT.create());
-                button.addThemeVariants(ButtonVariant.LUMO_SMALL);
+                button.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
                 button.addClickListener(listener -> editCompetition(competition));
+                button.setAriaLabel(competition.getName() + " bearbeiten");
                 return button;
-            });
+            }).setAutoWidth(true).setFlexGrow(0);
 
-            Button addButton = new Button(VaadinIcon.PLUS.create());
+            Button addButton = new Button("Wettbewerb anlegen", VaadinIcon.PLUS.create());
+            addButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
             addButton.addClickListener(listener -> editCompetition(new Competition()));
             Checkbox showPastCompetitionsCheckbox = new Checkbox("Vergangene Wettbewerbe anzeigen");
             showPastCompetitionsCheckbox.addValueChangeListener(listener -> {
@@ -96,9 +108,12 @@ public class CompetitionsView extends VerticalLayout {
             });
             HorizontalLayout actionLayout = new HorizontalLayout(addButton, showPastCompetitionsCheckbox);
             actionLayout.setAlignItems(Alignment.CENTER);
+            actionLayout.setWrap(true);
             add(actionLayout);
         }
+        setSizeFull();
         add(grid);
+        expand(grid);
 
         grid.setItems(filteredData);
     }

@@ -1,5 +1,8 @@
 package org.meisl.vereinsmelder.views.competition;
 
+import org.meisl.vereinsmelder.components.Abzeichen;
+import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Text;
 import com.vaadin.flow.component.button.Button;
@@ -7,7 +10,6 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.details.Details;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.AnchorTarget;
 import com.vaadin.flow.component.html.H2;
@@ -102,17 +104,27 @@ public class CompetitionView extends VerticalLayout implements HasUrlParameter<S
         List<Team> teams = lineupService.teams(id);
 
         removeAll();
-        add(createHeader(user), createDates());
-        if (competition.getVenue() != null) {
-            add(createVenue(competition.getVenue()));
-        }
+        Div header = createHeader(user);
+        add(header);
         if (user != null) {
-            add(createActions(user, teams));
-            spielerkontoService.spieler(user).ifPresent(player -> add(createApplication(player)));
+            addIfFilled(header, createActions(user, teams));
+            spielerkontoService.spieler(user).ifPresent(player -> addIfFilled(header, createApplication(player)));
         }
-        add(new Paragraph("Liste gemeldeter Mannschaften - keine Startliste!"), createTeamGrid(user, teams));
+        H3 teamsTitle = new H3("Gemeldete Mannschaften (" + teams.size() + ")");
+        Span hint = new Span("Keine Startliste!");
+        hint.addClassNames(LumoUtility.TextColor.SECONDARY, LumoUtility.FontSize.SMALL);
+        HorizontalLayout teamsHeading = new HorizontalLayout(teamsTitle, hint);
+        teamsHeading.setAlignItems(Alignment.BASELINE);
+        teamsHeading.setWrap(true);
+        add(teamsHeading, createTeamGrid(user, teams));
         if (user != null && (user.isAdmin() || user.isApprovedFor(user.getManagerOf()))) {
             add(createApplications(user), createHistory(user));
+        }
+    }
+
+    private static void addIfFilled(Div header, HorizontalLayout row) {
+        if (row.getComponentCount() > 0) {
+            header.add(row);
         }
     }
 
@@ -124,41 +136,51 @@ public class CompetitionView extends VerticalLayout implements HasUrlParameter<S
         return authenticatedUser.get().orElse(null);
     }
 
-    private HorizontalLayout createHeader(User user) {
+    /** The competition at a glance. */
+    private Div createHeader(User user) {
         H2 title = new H2(competition.getName());
-        title.addClassNames(LumoUtility.Margin.Vertical.NONE);
-        HorizontalLayout header = new HorizontalLayout(title);
+        HorizontalLayout heading = new HorizontalLayout(title, Abzeichen.meldung(melderService.istOffen(competition)));
+        heading.setAlignItems(Alignment.CENTER);
+        heading.setWrap(true);
         if (user != null && user.isAdmin()) {
             Button editButton = new Button(VaadinIcon.EDIT.create(), event ->
                     new EditCompetitionDialog(competition, venueService.list(), changed -> {
                         competitionService.update(changed);
                         reload();
                     }).open());
-            editButton.addThemeVariants(ButtonVariant.LUMO_SMALL);
+            editButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
             editButton.setAriaLabel("Wettbewerb bearbeiten");
-            header.add(editButton);
+            heading.add(editButton);
         }
+        Div facts = new Div();
+        facts.addClassName("eckdaten");
+        if (competition.getDate() != null) {
+            facts.add(createFact(VaadinIcon.CALENDAR, "Datum", new Span(DATE.format(competition.getDate()))));
+        }
+        if (competition.getRegistrationEnd() != null) {
+            facts.add(createFact(VaadinIcon.CLOCK, "Meldefrist",
+                    new Span(DATE_TIME.format(competition.getRegistrationEnd()) + " Uhr")));
+        }
+        Venue venue = competition.getVenue();
+        if (venue != null) {
+            facts.add(createFact(VaadinIcon.MAP_MARKER, "Ort", new Span(new Text(venue.getDescription() + " "),
+                    new Anchor(venue.getMapLink(), "Karte", AnchorTarget.BLANK))));
+        }
+        Div header = new Div(heading);
+        if (competition.getCategory() != null && !competition.getCategory().isBlank()) {
+            header.add(new Paragraph(competition.getCategory()));
+        }
+        header.add(facts);
+        header.addClassNames("karte", "wettbewerb");
         return header;
     }
 
-    private Span createDates() {
-        StringBuilder text = new StringBuilder();
-        if (competition.getDate() != null) {
-            text.append("Datum: ").append(DATE.format(competition.getDate())).append(". ");
-        }
-        LocalDateTime end = competition.getRegistrationEnd();
-        if (end != null) {
-            text.append("Meldefrist: ").append(DATE_TIME.format(end)).append(" Uhr. ");
-        }
-        if (!melderService.istOffen(competition)) {
-            text.append("Die Meldung ist geschlossen.");
-        }
-        return new Span(text.toString().strip());
-    }
-
-    private static Span createVenue(Venue venue) {
-        return new Span(new Text("Ort: " + venue.getDescription() + " "),
-                new Anchor(venue.getMapLink(), "Karte", AnchorTarget.BLANK));
+    private static Div createFact(VaadinIcon icon, String label, Span value) {
+        Span name = new Span(label);
+        name.addClassName("bezeichnung");
+        Div fact = new Div(icon.create(), new Div(name, value));
+        fact.addClassName("eckdatum");
+        return fact;
     }
 
     private HorizontalLayout createActions(User user, List<Team> teams) {
@@ -228,7 +250,6 @@ public class CompetitionView extends VerticalLayout implements HasUrlParameter<S
     private Details createApplications(User user) {
         List<Bewerbung> applications = bewerbungService.bewerbungen(competition.getId(), user);
         Grid<Bewerbung> grid = new Grid<>();
-        grid.addThemeVariants(GridVariant.LUMO_ROW_STRIPES, GridVariant.LUMO_COMPACT);
         grid.setAllRowsVisible(true);
         grid.setEmptyStateText("Noch keine Bewerbungen.");
         grid.addColumn(application -> application.player().getName()).setHeader("Spieler").setAutoWidth(true);
@@ -237,7 +258,8 @@ public class CompetitionView extends VerticalLayout implements HasUrlParameter<S
         }
         grid.addColumn(application -> format(application.createdAt())).setHeader("Beworben am").setAutoWidth(true)
                 .setFlexGrow(0);
-        grid.addColumn(application -> application.linedUp() ? "aufgestellt" : "offen").setHeader("Stand")
+        grid.addComponentColumn(application -> application.linedUp() ? Abzeichen.gut("aufgestellt")
+                : Abzeichen.neutral("offen")).setHeader("Stand")
                 .setAutoWidth(true).setFlexGrow(0);
         grid.setItems(applications);
 
@@ -254,7 +276,6 @@ public class CompetitionView extends VerticalLayout implements HasUrlParameter<S
 
     private Grid<Team> createTeamGrid(User user, List<Team> teams) {
         Grid<Team> grid = new Grid<>();
-        grid.addThemeVariants(GridVariant.LUMO_ROW_STRIPES, GridVariant.LUMO_COMPACT);
         grid.setAllRowsVisible(true);
         grid.setEmptyStateText("Noch keine Mannschaft gemeldet.");
         grid.addColumn(LitRenderer.of("${index + 1}")).setHeader("#").setAutoWidth(true).setFlexGrow(0);
@@ -270,7 +291,7 @@ public class CompetitionView extends VerticalLayout implements HasUrlParameter<S
                     return new Span();
                 }
                 Button button = new Button("Abmelden", event -> confirmWithdrawal(team));
-                button.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_SMALL);
+                button.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_SMALL);
                 return button;
             }).setAutoWidth(true).setFlexGrow(0);
         }
@@ -285,10 +306,10 @@ public class CompetitionView extends VerticalLayout implements HasUrlParameter<S
             return new Span();
         }
         int count = team.getPlayers().size();
-        String text = count == 0 ? "fehlt" : count + " Spieler";
         if (!lineupService.kannBearbeiten(team, user)) {
-            return new Span(text);
+            return Abzeichen.startkarte(count);
         }
+        String text = count == 0 ? "fehlt" : count + " Spieler";
         Button button = new Button(text, VaadinIcon.EDIT.create(), event -> openLineup(team));
         button.addThemeVariants(ButtonVariant.LUMO_SMALL);
         if (count == 0) {
@@ -300,7 +321,6 @@ public class CompetitionView extends VerticalLayout implements HasUrlParameter<S
 
     private Details createHistory(User user) {
         Grid<RegistrationEvent> grid = new Grid<>();
-        grid.addThemeVariants(GridVariant.LUMO_ROW_STRIPES, GridVariant.LUMO_COMPACT);
         grid.setAllRowsVisible(true);
         grid.setEmptyStateText("Noch keine Einträge.");
         grid.addColumn(event -> format(event.getHappenedAt())).setHeader("Zeit").setAutoWidth(true).setFlexGrow(0);

@@ -3,7 +3,6 @@ package org.meisl.vereinsmelder.views.myclub;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -27,7 +26,6 @@ class PlayerAccountsPanel extends VerticalLayout {
         this.authenticatedUser = authenticatedUser;
         setPadding(false);
 
-        grid.addThemeVariants(GridVariant.LUMO_ROW_STRIPES, GridVariant.LUMO_COMPACT);
         grid.setAllRowsVisible(true);
         grid.setEmptyStateText("Noch kein Spieler hat sich registriert.");
         grid.addColumn(Konto::userName).setHeader("Benutzer").setAutoWidth(true);

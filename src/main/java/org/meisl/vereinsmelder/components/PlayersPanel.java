@@ -7,7 +7,6 @@ import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -35,7 +34,6 @@ public class PlayersPanel extends VerticalLayout {
 
         Button addButton = new Button("Spieler hinzufügen", VaadinIcon.PLUS.create(), event -> edit(new Player()));
 
-        grid.addThemeVariants(GridVariant.LUMO_ROW_STRIPES, GridVariant.LUMO_COMPACT);
         grid.addColumn(Player::getLastname).setHeader("Name").setSortable(true);
         grid.addColumn(Player::getFirstname).setHeader("Vorname").setSortable(true);
         grid.addColumn(Player::getPassNumber).setHeader("Passnummer").setSortable(true);
@@ -47,10 +45,10 @@ public class PlayersPanel extends VerticalLayout {
                 return new Span("aus Passliste");
             }
             Button editButton = new Button(VaadinIcon.EDIT.create(), event -> edit(player));
-            editButton.addThemeVariants(ButtonVariant.LUMO_SMALL);
+            editButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
             editButton.setAriaLabel("Spieler bearbeiten");
             Button removeButton = new Button(VaadinIcon.TRASH.create(), event -> remove(player));
-            removeButton.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_ERROR);
+            removeButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_ERROR);
             removeButton.setAriaLabel("Spieler entfernen");
             return new HorizontalLayout(editButton, removeButton);
         }).setFlexGrow(0).setAutoWidth(true);
