@@ -1,5 +1,11 @@
 package org.meisl.vereinsmelder.views.myclub;
 
+import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.BeforeEnterObserver;
+import jakarta.annotation.security.PermitAll;
+import org.meisl.vereinsmelder.components.PlayersPanel;
+import org.meisl.vereinsmelder.data.service.PlayerService;
+import org.meisl.vereinsmelder.views.competition.CompetitionsView;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Html;
 import com.vaadin.flow.component.button.Button;
@@ -24,27 +30,47 @@ import org.meisl.vereinsmelder.security.AuthenticatedUser;
 import org.meisl.vereinsmelder.views.MainLayout;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import jakarta.annotation.security.RolesAllowed;
 
 @PageTitle("Mein Verein")
 @Route(value = "my-club", layout = MainLayout.class)
-@RolesAllowed({"SUPERMANAGER", "ADMIN"})
-public class MyClub extends VerticalLayout {
+@PermitAll
+public class MyClub extends VerticalLayout implements BeforeEnterObserver {
     private final AuthenticatedUser authenticatedUser;
     private final UserService userService;
 
-    public MyClub(@Autowired AuthenticatedUser authenticatedUser, UserService userService) {
+    public MyClub(@Autowired AuthenticatedUser authenticatedUser, UserService userService,
+                  PlayerService playerService) {
         this.authenticatedUser = authenticatedUser;
         this.userService = userService;
 
-        H2 h2 = new H2(authenticatedUser.getManagedClub().getName());
+        User user = authenticatedUser.get().orElse(null);
+        if (!isAccessibleFor(user)) {
+            return;
+        }
+        H2 h2 = new H2(user.getManagerOf().getName());
         h2.addClassName(LumoUtility.Margin.Top.NONE);
         TabSheet tabSheet = new TabSheet();
-        tabSheet.add("Benutzer", getUserManagement());
-        tabSheet.add("Kontakt", new ContactView());
+        tabSheet.add("Spieler", new PlayersPanel(user.getManagerOf(), playerService, authenticatedUser));
+        if (user.isAdmin() || user.getRoles().contains(Role.SUPERMANAGER)) {
+            tabSheet.add("Benutzer", getUserManagement());
+            tabSheet.add("Kontakt", new ContactView());
+        }
         tabSheet.setWidthFull();
 
         add(h2, tabSheet);
+    }
+
+    /** Asks the stored roles, not those from login, so that approving and revoking work at once. */
+    public static boolean isAccessibleFor(User user) {
+        return user != null && user.getManagerOf() != null
+                && (user.isAdmin() || user.isApprovedFor(user.getManagerOf()));
+    }
+
+    @Override
+    public void beforeEnter(BeforeEnterEvent event) {
+        if (!isAccessibleFor(authenticatedUser.get().orElse(null))) {
+            event.forwardTo(CompetitionsView.class);
+        }
     }
 
     private Component getUserManagement() {
@@ -91,8 +117,8 @@ public class MyClub extends VerticalLayout {
 
         grid.setItems(dataProvider);
 
-        Html html = new Html("<p><u><i>Manager:</i></u> Können Wettbewerbe melden und abmelden.<br/>" +
-                "<u><i>Super-Manager:</i></u> Können Benutzer zu Managern machen. Können Wettbewerbe melden und abmelden.</p>");
+        Html html = new Html("<p><u><i>Manager:</i></u> Freigegeben: Können Mannschaften melden und abmelden und Startkarten einreichen.<br/>" +
+                "<u><i>Super-Manager:</i></u> Können zusätzlich neue Benutzer freigeben, indem sie sie zu Managern machen.</p>");
 
         return new VerticalLayout(html, grid);
     }

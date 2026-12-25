@@ -14,6 +14,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class UserService {
@@ -34,6 +35,16 @@ public class UserService {
 
     public User update(User entity) {
         return repository.save(entity);
+    }
+
+    /** Changes only what users may change themselves; roles and club stay as stored. */
+    @Transactional
+    public User updateProfile(UUID id, String firstname, String lastname, String email) {
+        User stored = repository.findById(id).orElseThrow();
+        stored.setFirstname(firstname);
+        stored.setLastname(lastname);
+        stored.setEmail(email);
+        return stored;
     }
 
     public User register(User entity, String password)

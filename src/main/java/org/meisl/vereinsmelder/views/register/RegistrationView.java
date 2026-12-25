@@ -1,5 +1,7 @@
 package org.meisl.vereinsmelder.views.register;
 
+import org.meisl.vereinsmelder.components.Meldungen;
+import org.meisl.vereinsmelder.views.login.LoginView;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.formlayout.FormLayout;
@@ -70,6 +72,9 @@ public class RegistrationView extends VerticalLayout {
             }
             try {
                 userService.register(user, passwordField.getValue());
+                Meldungen.erfolg("Registriert. Melden können Sie, sobald der Super-Manager Ihres Vereins oder der "
+                        + "Administrator Sie freigegeben hat.");
+                getUI().ifPresent(ui -> ui.navigate(LoginView.class));
             } catch (EmailExistsException e) {
                 email.setInvalid(true);
                 email.setErrorMessage(e.getMessage());

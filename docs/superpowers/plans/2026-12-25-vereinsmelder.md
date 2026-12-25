@@ -27,22 +27,28 @@
 **Files:** `08-history-players.sql`, `data/entity/RegistrationEvent.java`, `data/service/{MelderService,RegistrationEventRepository,TeamRepository}.java`, test `data/service/MelderServiceTest.java`
 **Produces:** `Team melden(UUID competitionId, UUID clubId, User actor)`, `void abmelden(UUID teamId, User actor)`,
 `List<RegistrationEvent> verlauf(UUID competitionId, User viewer)`, `boolean kannMelden(Competition, Club, User)`
-- [ ] Failing tests: deadline, exact team, name reuse, foreign club, unapproved user, history visibility
-- [ ] Implement, run `mvn test`, commit
+- [x] Failing tests: deadline, exact team, name reuse, foreign club, unapproved user, history visibility
+- [x] Implement, run `mvn test`, commit
 
 ### Task 2: Approval
 **Files:** `User.java`, `UserService.java`, `RegistrationView`, `MyClub`, `EditUserDialog`, `UserSettingsView`, test `UserServiceTest.java`
 **Produces:** `boolean User.isAdmin()`, `boolean User.isApprovedFor(Club)`, `User updateProfile(UUID, String first, String last, String email)`
-- [ ] Failing tests: new user not approved, approved by MANAGER/SUPERMANAGER, stale profile keeps roles
-- [ ] Implement, run tests, commit
+- [x] Failing tests: new user not approved, approved by MANAGER/SUPERMANAGER, stale profile keeps roles
+- [x] Implement, run tests, commit
 
 ### Task 3: Players and line-up cards
 **Files:** `Player.java`, `PlayerRepository.java`, `PlayerService.java`, `LineupService.java`, tests for both services
 **Produces:** `PlayerService.list(Club, User)`, `save(Player, User)`, `remove(UUID, User)`;
 `LineupService.speichern(UUID teamId, Set<UUID> playerIds, User)`, `teams(UUID competitionId)`, `kannBearbeiten(Team, User)`
-- [ ] Failing tests: foreign player, removed player stays, after competition day, duplicate pass number
-- [ ] Implement, run tests, commit
+- [x] Failing tests: foreign player, removed player stays, after competition day, duplicate pass number
+- [x] Implement, run tests, commit
 
-### Task 4: Screens
+### Task 4: Pass list import
+**Files:** `data/passlist/{PassListSource,PassListEntry,DatabricksPassListSource,PassListImportService}.java`, `Club.passListName`, tests `PassListImportServiceTest.java`, `DatabricksPassListSourceTest.java`
+**Produces:** `ImportResult PassListImportService.importieren(User admin)`; `List<PassListEntry> PassListSource.load()`; `boolean isConfigured()`
+- [x] Failing tests: name matching and alias, unknown club reported, missing player hidden, manual player adopted, empty list changes nothing, incomplete or failed response throws
+- [x] Implement, run tests, commit
+
+### Task 5: Screens
 **Files:** `CompetitionView`, `LineupDialog`, `PlayersView` (tab in `MyClub`), `StartkartenView` (print, admin), `MainLayout`
-- [ ] Build, then drive the app in a browser as visitor, club and admin against MariaDB; commit
+- [x] Build, then drive the app in a browser as visitor, club and admin against MariaDB; commit

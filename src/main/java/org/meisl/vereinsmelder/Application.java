@@ -21,6 +21,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 @StyleSheet(value = Lumo.STYLESHEET)
 @StyleSheet(value = Lumo.UTILITY_STYLESHEET)
+@StyleSheet(value = "styles.css")
 @ColorScheme(value = ColorScheme.Value.DARK)
 @PWA(name = "Vereinsmelder", shortName = "Vereinsmelder", offlineResources = {})
 public class Application implements AppShellConfigurator {

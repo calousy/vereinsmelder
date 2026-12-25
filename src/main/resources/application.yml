@@ -13,6 +13,13 @@ app.database:
   host: localhost
   port: 3307
 
+# Pass list with all players. Read only; without host, warehouse and token the import is switched off.
+app.pass-list:
+  host: ${DATABRICKS_HOST:}
+  warehouse-id: ${DATABRICKS_WAREHOUSE_ID:}
+  token: ${DATABRICKS_TOKEN:}
+  table: ${DATABRICKS_PASS_TABLE:eisstocksportkreis200.paesse.paesse}
+
 spring:
   jpa:
     hibernate.ddl-auto: none

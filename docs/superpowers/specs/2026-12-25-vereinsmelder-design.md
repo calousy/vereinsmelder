@@ -31,7 +31,19 @@ E-Mail-Bestätigungen und „Passwort vergessen“ (nächster Schritt).
 - Freigabe = Rolle Manager oder Super-Manager. Bestehende Benutzer mit Verein behalten ihren Zugang.
 - Ohne Meldefrist ist Melden bis einschließlich Wettbewerbstag möglich. Uhrzeiten gelten in Europe/Berlin.
 - Startkarte ist bis einschließlich Wettbewerbstag änderbar, für den Admin immer. „Fehlt“ = kein Spieler.
-- Passnummer ist freiwillig, im Verein aber eindeutig. Es gibt keine Mindest- oder Höchstzahl an Spielern.
+- Passnummer ist Pflicht und im Verein eindeutig. Es gibt keine Mindest- oder Höchstzahl an Spielern.
 - Entfernte Spieler werden nur ausgeblendet, damit alte Startkarten vollständig bleiben.
 - Alte Meldungen werden in den Verlauf übernommen; wer gemeldet hat, ist dort „unbekannt“.
 - Auch Änderungen der Startkarte stehen im Verlauf (ohne Spielernamen).
+
+## Nachtrag vom 25.12.2026: Passliste aus Databricks
+Auf der Startkarte stehen Vorname, Name und Passnummer. Diese Daten liegen schon in Databricks
+(`eisstocksportkreis200.paesse.paesse`), deshalb kommt die Spielerliste von dort:
+- Der Admin startet den Abgleich per Knopf unter Stammdaten > Vereine. Die App liest nur und schreibt nie zurück.
+- Übernommen werden nur Vorname, Nachname, Passnummer und Verein. Geburtsdaten bleiben in Databricks.
+- Spieler aus der Passliste sind in der App nicht änderbar. Vereine können Spieler von Hand ergänzen
+  (z. B. ein Pass, der noch nicht in der Liste steht); taucht die Passnummer später auf, wird daraus derselbe Spieler.
+- Wer nicht mehr in der Passliste steht, wird ausgeblendet. Eine leere oder unvollständige Antwort ändert nichts.
+- Vereine werden über den Namen zugeordnet (Groß-/Kleinschreibung und Satzzeichen egal), abweichende Namen über
+  „Name in der Passliste“ am Verein. Nicht zuordenbare Vereine werden gemeldet, nicht automatisch angelegt.
+- Zugangsdaten kommen aus Umgebungsvariablen. Ohne sie ist der Knopf deaktiviert.

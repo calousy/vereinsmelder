@@ -93,10 +93,8 @@ public class MainLayout extends AppLayout implements AfterNavigationObserver {
 
         authenticatedUser.get().ifPresent(u -> {
             Set<Role> roles = u.getRoles();
-            if (roles.contains(Role.SUPERMANAGER) || roles.contains(Role.ADMIN)) {
-                if (u.getManagerOf() != null) {
-                    nav.addItem(new SideNavItem("Mein Verein", MyClub.class));
-                }
+            if (MyClub.isAccessibleFor(u)) {
+                nav.addItem(new SideNavItem("Mein Verein", MyClub.class, VaadinIcon.GROUP.create()));
             }
             if (roles.contains(Role.ADMIN)) {
                 SideNavItem stammdaten = new SideNavItem("Stammdaten");
@@ -159,7 +157,9 @@ public class MainLayout extends AppLayout implements AfterNavigationObserver {
             return new DownloadResponse(new ByteArrayInputStream(profilePicture),
                     "profile-pic", "application/pdf", profilePicture.length);
         }, "monthly-report.pdf");
-        avatar.setImageHandler(inputStreamDownloadHandler);
+        if (user.getProfilePicture() != null) {
+            avatar.setImageHandler(inputStreamDownloadHandler);
+        }
         avatar.setThemeName("xsmall");
         avatar.getElement().setAttribute("tabindex", "-1");
         return avatar;

@@ -14,6 +14,18 @@ You can also import the project to your IDE of choice as you would with any
 Maven project. Read more on [how to import Vaadin projects to different 
 IDEs](https://vaadin.com/docs/latest/guide/step-by-step/importing) (Eclipse, IntelliJ IDEA, NetBeans, and VS Code).
 
+## Spielerliste aus Databricks
+
+Unter *Stammdaten > Vereine* übernimmt der Admin die Spieler aus der Passliste in Databricks. Die App liest nur
+Vorname, Nachname, Passnummer und Verein. Der Zugang kommt aus Umgebungsvariablen; ohne sie ist der Knopf aus.
+
+| Variable | Bedeutung |
+|---|---|
+| `DATABRICKS_HOST` | Adresse des Workspace, z. B. `dbc-….cloud.databricks.com` |
+| `DATABRICKS_WAREHOUSE_ID` | ID des SQL-Warehouse |
+| `DATABRICKS_TOKEN` | Zugriffstoken mit Leserecht auf die Tabelle (nicht einchecken) |
+| `DATABRICKS_PASS_TABLE` | optional, Standard `eisstocksportkreis200.paesse.paesse` |
+
 ## Deploying to Production
 
 To create a production build, call `mvnw clean package -Pproduction` (Windows),

@@ -36,4 +36,20 @@ public class User extends AbstractEntity {
         return lastname + ", " + firstname;
     }
 
+    /** "Hans Huber", or the username if no name was entered. */
+    public String getFullName() {
+        String name = ((firstname == null ? "" : firstname) + " " + (lastname == null ? "" : lastname)).strip();
+        return name.isEmpty() ? username : name;
+    }
+
+    public boolean isAdmin() {
+        return roles != null && roles.contains(Role.ADMIN);
+    }
+
+    /** Whether this user may act for the club: it is their club and somebody approved them. */
+    public boolean isApprovedFor(Club club) {
+        return club != null && club.equals(managerOf) && roles != null
+                && (roles.contains(Role.MANAGER) || roles.contains(Role.SUPERMANAGER));
+    }
+
 }

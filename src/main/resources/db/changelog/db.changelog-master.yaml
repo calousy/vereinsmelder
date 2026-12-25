@@ -48,3 +48,18 @@ databaseChangeLog:
         - sqlFile:
             path: scripts/07-user-roles.sql
             relativeToChangelogFile: true
+
+  - changeSet:
+      id: history_players
+      author: Klaus Meisl
+      changes:
+        - sqlFile:
+            path: scripts/08-history-players.sql
+            relativeToChangelogFile: true
+  - changeSet:
+      id: approval_and_clubs
+      author: Klaus Meisl
+      changes:
+        - sqlFile:
+            path: scripts/09-approval-and-clubs.sql
+            relativeToChangelogFile: true
