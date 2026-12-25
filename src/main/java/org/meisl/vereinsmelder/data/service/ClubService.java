@@ -45,4 +45,8 @@ public class ClubService {
         return (int) repository.count();
     }
 
+    public int countByContainsName(String name) {
+        return (int) repository.countByNameContainingIgnoreCase(name);
+    }
+
 }

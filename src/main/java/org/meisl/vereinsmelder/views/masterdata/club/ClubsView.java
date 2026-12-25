@@ -18,8 +18,10 @@ import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.provider.CallbackDataProvider;
 import com.vaadin.flow.data.provider.DataProvider;
+import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import org.meisl.vereinsmelder.data.entity.Club;
@@ -78,11 +80,24 @@ public class ClubsView extends VerticalLayout {
             return button;
         }).setFlexGrow(0).setAutoWidth(true);
 
-        CallbackDataProvider<Club, Void> objectVoidCallbackDataProvider =
-                DataProvider.fromCallbacks(query -> clubService.list(PageRequest.of(query.getPage(),
-                                query.getPageSize())).get(),
-                        query -> clubService.count());
-        grid.setItems(objectVoidCallbackDataProvider);
+        TextField nameFilter = new TextField();
+        nameFilter.setPlaceholder("Verein suchen");
+        nameFilter.setAriaLabel("Verein suchen");
+        nameFilter.setPrefixComponent(VaadinIcon.SEARCH.create());
+        nameFilter.setClearButtonVisible(true);
+        nameFilter.setValueChangeMode(ValueChangeMode.LAZY);
+
+        CallbackDataProvider<Club, Void> clubs = DataProvider.fromCallbacks(query -> {
+            PageRequest page = PageRequest.of(query.getPage(), query.getPageSize());
+            String name = nameFilter.getValue().trim();
+            return (name.isEmpty() ? clubService.list(page) : clubService.findByContainsName(name, page)).get();
+        }, query -> {
+            String name = nameFilter.getValue().trim();
+            return name.isEmpty() ? clubService.count() : clubService.countByContainsName(name);
+        });
+        grid.setItems(clubs);
+        grid.setEmptyStateText("Kein Verein gefunden.");
+        nameFilter.addValueChangeListener(event -> clubs.refreshAll());
 
         Button addButton = new Button(VaadinIcon.PLUS.create());
         addButton.addClickListener(event -> editClub(new Club()));
@@ -93,14 +108,17 @@ public class ClubsView extends VerticalLayout {
             Meldungen.versuchen(() -> showResult(importService.importieren(authenticatedUser.get().orElse(null))));
             importButton.setEnabled(true);
         });
-        HorizontalLayout actions = new HorizontalLayout(addButton, importButton);
+        HorizontalLayout actions = new HorizontalLayout(nameFilter, addButton, importButton);
+        actions.setWrap(true);
         actions.setAlignItems(Alignment.CENTER);
         if (!importService.isConfigured()) {
             importButton.setEnabled(false);
             actions.add(new Span("Der Zugang zu Databricks ist nicht eingerichtet."));
         }
 
+        setSizeFull();
         add(actions, grid);
+        expand(grid);
     }
 
     private void showResult(PassListImportService.ImportResult result) {
