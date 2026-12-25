@@ -2,6 +2,7 @@ package org.meisl.vereinsmelder.data.service;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -9,6 +10,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.meisl.vereinsmelder.data.entity.Club;
 import org.meisl.vereinsmelder.data.entity.Player;
 import org.meisl.vereinsmelder.data.entity.RegistrationEvent;
 import org.meisl.vereinsmelder.data.entity.Team;
@@ -39,6 +41,25 @@ public class LineupService {
     /** Active teams in order of registration, with their players. */
     public List<Team> teams(UUID competitionId) {
         return teams.findActiveWithPlayers(competitionId);
+    }
+
+    /** What a club is registered for; competitions without a date count as upcoming. */
+    public record ClubTeams(List<Team> upcoming, List<Team> past) {
+    }
+
+    /** Upcoming competitions start with the next one, past ones with the latest. */
+    public ClubTeams vereinsTeams(Club club, User viewer) {
+        if (viewer == null || !viewer.isAdmin() && !viewer.isApprovedFor(club)) {
+            throw new MeldungException("Sie haben keinen Zugriff auf die Meldungen dieses Vereins.");
+        }
+        LocalDate today = LocalDate.now(clock);
+        Comparator<Team> byDate = Comparator.comparing(team -> team.getCompetition().getDate(),
+                Comparator.nullsLast(Comparator.naturalOrder()));
+        Map<Boolean, List<Team>> byPast = teams.findActiveByClubWithPlayers(club.getId()).stream()
+                .sorted(Comparator.comparing(Team::getName)).collect(Collectors.partitioningBy(team ->
+                        team.getCompetition().getDate() != null && team.getCompetition().getDate().isBefore(today)));
+        return new ClubTeams(byPast.get(false).stream().sorted(byDate).toList(),
+                byPast.get(true).stream().sorted(byDate.reversed()).toList());
     }
 
     public boolean kannSehen(Team team, User viewer) {
