@@ -17,6 +17,9 @@ public class Club extends AbstractEntity {
 
     private String name;
 
+    /** Name of this club in the pass list, if it differs from {@link #name}. */
+    private String passListName;
+
     @OneToMany(mappedBy = "club", fetch = FetchType.EAGER)
     private List<Team> teams;
 

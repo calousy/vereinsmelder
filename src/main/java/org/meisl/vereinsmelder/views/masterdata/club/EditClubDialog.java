@@ -29,10 +29,15 @@ public class EditClubDialog extends ConfirmDialog {
 
         FormLayout fl = new FormLayout();
         fl.addFormItem(vereinNameTf, "Verein");
+        TextField passListNameTf = new TextField();
+        passListNameTf.setHelperText("Nur nötig, wenn der Name dort anders lautet.");
+        fl.addFormItem(passListNameTf, "Name in der Passliste");
         setText(fl);
 
         Binder<Club> clubBinder = new Binder<>();
         clubBinder.bind(vereinNameTf, Club::getName, Club::setName);
+        clubBinder.forField(passListNameTf).withNullRepresentation("")
+                .bind(Club::getPassListName, Club::setPassListName);
 
         clubBinder.setBean(club);
 

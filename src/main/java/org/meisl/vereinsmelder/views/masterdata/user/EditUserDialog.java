@@ -1,5 +1,10 @@
 package org.meisl.vereinsmelder.views.masterdata.user;
 
+import com.vaadin.flow.component.checkbox.CheckboxGroup;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.Set;
+import org.meisl.vereinsmelder.data.Role;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.formlayout.FormLayout;
@@ -43,6 +48,14 @@ public class EditUserDialog extends ConfirmDialog {
         fl.addFormItem(lastnameTf, "Nachname");
         fl.addFormItem(email, "E-Mail");
         fl.add(clubSelect);
+        CheckboxGroup<Role> roleSelect = new CheckboxGroup<>("Rollen");
+        roleSelect.setItems(Role.MANAGER, Role.SUPERMANAGER, Role.ADMIN);
+        roleSelect.setItemLabelGenerator(role -> switch (role) {
+            case MANAGER -> "Manager (darf melden)";
+            case SUPERMANAGER -> "Super-Manager (gibt Benutzer frei)";
+            default -> "Administrator";
+        });
+        fl.add(roleSelect);
 
         //PasswordField passwordField = new PasswordField();
         //fl.addFormItem(passwordField, "Passwort");
@@ -55,9 +68,25 @@ public class EditUserDialog extends ConfirmDialog {
         userBinder.bind(lastnameTf, User::getLastname, User::setLastname);
         userBinder.bind(email, User::getEmail, User::setEmail);
         userBinder.bind(clubSelect, User::getManagerOf, User::setManagerOf);
+        userBinder.bind(roleSelect, EditUserDialog::editableRoles, EditUserDialog::setEditableRoles);
         //userBinder.bind(passwordField, User::getHashedPassword, User::setHashedPassword);
 
         userBinder.setBean(user);
+    }
+
+    private static final Set<Role> EDITABLE = EnumSet.of(Role.MANAGER, Role.SUPERMANAGER, Role.ADMIN);
+
+    private static Set<Role> editableRoles(User user) {
+        Set<Role> roles = user.getRoles() == null ? new HashSet<>() : new HashSet<>(user.getRoles());
+        roles.retainAll(EDITABLE);
+        return roles;
+    }
+
+    private static void setEditableRoles(User user, Set<Role> selected) {
+        Set<Role> roles = user.getRoles() == null ? new HashSet<>() : new HashSet<>(user.getRoles());
+        roles.removeAll(EDITABLE);
+        roles.addAll(selected);
+        user.setRoles(roles);
     }
 
     private static @NonNull ComboBox<Club> getClubComboBox(ClubService clubService) {

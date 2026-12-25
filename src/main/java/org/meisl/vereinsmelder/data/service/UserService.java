@@ -38,6 +38,16 @@ public class UserService {
         return repository.save(entity);
     }
 
+    /** Changes only what users may change themselves; roles and club stay as stored. */
+    @Transactional
+    public User updateProfile(UUID id, String firstname, String lastname, String email) {
+        User stored = repository.findById(id).orElseThrow();
+        stored.setFirstname(firstname);
+        stored.setLastname(lastname);
+        stored.setEmail(email);
+        return stored;
+    }
+
     public User register(User entity, String password)
             throws EmailExistsException, UsernameExistsException {
         entity.setHashedPassword(passwordEncoder.encode(password));

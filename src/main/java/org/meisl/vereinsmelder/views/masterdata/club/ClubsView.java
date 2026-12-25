@@ -1,5 +1,16 @@
 package org.meisl.vereinsmelder.views.masterdata.club;
 
+import com.vaadin.flow.component.dialog.Dialog;
+import com.vaadin.flow.component.html.ListItem;
+import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.html.UnorderedList;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import org.meisl.vereinsmelder.components.Meldungen;
+import org.meisl.vereinsmelder.components.PlayersPanel;
+import org.meisl.vereinsmelder.data.passlist.PassListImportService;
+import org.meisl.vereinsmelder.data.service.PlayerService;
+import org.meisl.vereinsmelder.security.AuthenticatedUser;
 import com.vaadin.flow.component.Text;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -31,7 +42,8 @@ public class ClubsView extends VerticalLayout {
     private final Grid<Club> grid;
     private final ClubService clubService;
 
-    public ClubsView(@Autowired ClubService clubService) {
+    public ClubsView(@Autowired ClubService clubService, PlayerService playerService,
+                     PassListImportService importService, AuthenticatedUser authenticatedUser) {
         this.clubService = clubService;
 
         grid = new Grid<>();
@@ -43,6 +55,17 @@ public class ClubsView extends VerticalLayout {
                     return new Text(join);
                 })
                 .setHeader("Managers");
+        grid.addComponentColumn(club -> {
+            Button button = new Button("Spieler", event -> {
+                Dialog dialog = new Dialog("Spieler: " + club.getName());
+                dialog.setWidth("min(60rem, 95vw)");
+                dialog.add(new PlayersPanel(club, playerService, authenticatedUser));
+                dialog.getFooter().add(new Button("Schließen", close -> dialog.close()));
+                dialog.open();
+            });
+            button.addThemeVariants(ButtonVariant.LUMO_SMALL);
+            return button;
+        }).setFlexGrow(0).setAutoWidth(true);
         grid.addComponentColumn(club -> {
             Button button = new Button(VaadinIcon.EDIT.create());
             button.addThemeVariants(ButtonVariant.LUMO_SMALL);
@@ -64,7 +87,37 @@ public class ClubsView extends VerticalLayout {
         Button addButton = new Button(VaadinIcon.PLUS.create());
         addButton.addClickListener(event -> editClub(new Club()));
 
-        add(addButton, grid);
+        Button importButton = new Button("Spieler aus Passliste übernehmen", VaadinIcon.REFRESH.create());
+        importButton.setDisableOnClick(true);
+        importButton.addClickListener(event -> {
+            Meldungen.versuchen(() -> showResult(importService.importieren(authenticatedUser.get().orElse(null))));
+            importButton.setEnabled(true);
+        });
+        HorizontalLayout actions = new HorizontalLayout(addButton, importButton);
+        actions.setAlignItems(Alignment.CENTER);
+        if (!importService.isConfigured()) {
+            importButton.setEnabled(false);
+            actions.add(new Span("Der Zugang zu Databricks ist nicht eingerichtet."));
+        }
+
+        add(actions, grid);
+    }
+
+    private void showResult(PassListImportService.ImportResult result) {
+        Dialog dialog = new Dialog("Passliste übernommen");
+        dialog.add(new Paragraph(result.imported() + " Spieler übernommen, " + result.hidden() + " ausgeblendet."));
+        if (result.skipped() > 0) {
+            dialog.add(new Paragraph(result.skipped() + " Zeilen ohne Name oder Passnummer übersprungen."));
+        }
+        if (!result.unknownClubs().isEmpty()) {
+            dialog.add(new Paragraph("Diese Vereine gibt es in der App nicht. Legen Sie sie an oder tragen Sie den "
+                    + "Namen beim passenden Verein unter „Name in der Passliste“ ein:"));
+            UnorderedList list = new UnorderedList();
+            result.unknownClubs().forEach((name, count) -> list.add(new ListItem(name + " (" + count + " Spieler)")));
+            dialog.add(list);
+        }
+        dialog.getFooter().add(new Button("Schließen", event -> dialog.close()));
+        dialog.open();
     }
 
     private void editClub(Club club) {

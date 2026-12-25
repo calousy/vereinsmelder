@@ -23,16 +23,23 @@ public class LoginView extends LoginOverlay implements BeforeEnterObserver {
         this.authenticatedUser = authenticatedUser;
         setAction(RouteUtil.getRoutePath(VaadinService.getCurrent().getContext(), getClass()));
 
-        LoginI18n i18n = LoginI18n.createDefault();
-        i18n.setAdditionalInformation(null);
+        LoginI18n i18n = new LoginI18n();
         i18n.setHeader(new LoginI18n.Header());
         i18n.getHeader().setTitle("Vereinsmelder");
-        //i18n.getHeader().setDescription("Login using user/user or admin/admin");
-        LoginI18n.Form i18nForm = i18n.getForm();
+        i18n.getHeader().setDescription("Mannschaften und Startkarten online melden");
+        LoginI18n.Form i18nForm = new LoginI18n.Form();
+        i18n.setForm(i18nForm);
         i18nForm.setPassword("Passwort");
         i18nForm.setUsername("Benutzername oder E-Mail");
         i18nForm.setForgotPassword("Passwort vergessen");
         i18nForm.setTitle("Anmelden");
+        i18nForm.setSubmit("Anmelden");
+        LoginI18n.ErrorMessage error = new LoginI18n.ErrorMessage();
+        error.setTitle("Anmeldung fehlgeschlagen");
+        error.setMessage("Bitte prüfen Sie Benutzername und Passwort.");
+        error.setUsername("Bitte Benutzername oder E-Mail eingeben.");
+        error.setPassword("Bitte das Passwort eingeben.");
+        i18n.setErrorMessage(error);
 
         setI18n(i18n);
 

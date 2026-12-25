@@ -1,5 +1,6 @@
 package org.meisl.vereinsmelder.views.user;
 
+import org.meisl.vereinsmelder.components.Meldungen;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.formlayout.FormLayout;
@@ -69,7 +70,8 @@ public class UserSettingsView extends VerticalLayout {
         Button saveButton = new Button("Speichern", VaadinIcon.DISC.create());
         saveButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         saveButton.addClickListener(listener -> {
-            userService.update(user);
+            userService.updateProfile(user.getId(), user.getFirstname(), user.getLastname(), user.getEmail());
+            Meldungen.erfolg("Gespeichert.");
         });
 
         Button resetButton = new Button("Zurücksetzen");
