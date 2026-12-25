@@ -69,6 +69,13 @@ public class StartkartenView extends Div implements HasUrlParameter<String> {
         removeClassName("ohne-rueckseite");
         Div toolbar = new Div(print, backs, new Paragraph(teams.isEmpty() ? "Es ist keine Mannschaft gemeldet."
                 : missing.isEmpty() ? "Alle Startkarten sind da." : "Startkarte fehlt: " + missing));
+        String expired = teams.stream().flatMap(team -> team.getPlayers().stream()
+                        .filter(player -> player.isPassExpiredOn(competition.getDate()))
+                        .map(player -> team.getName() + ": " + player.getName() + " (" + player.getPassValidUntilText() + ")"))
+                .sorted().collect(Collectors.joining("; "));
+        if (!expired.isEmpty()) {
+            toolbar.add(new Paragraph("Pass am Wettbewerbstag abgelaufen: " + expired));
+        }
         toolbar.addClassName("startkarten-toolbar");
         add(toolbar);
 

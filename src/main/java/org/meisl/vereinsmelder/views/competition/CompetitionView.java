@@ -239,7 +239,7 @@ public class CompetitionView extends VerticalLayout implements HasUrlParameter<S
     private void openRegistration(Club club) {
         User user = currentUser();
         Meldungen.versuchen(() -> new LineupDialog("Mannschaft melden: " + club.getName(), "Melden",
-                playerService.list(club, user), Set.of(), playerIds -> {
+                competition.getDate(), playerService.list(club, user), Set.of(), playerIds -> {
             melderService.melden(competition.getId(), club.getId(), playerIds, currentUser());
             reload();
         }).open());
@@ -248,7 +248,7 @@ public class CompetitionView extends VerticalLayout implements HasUrlParameter<S
     private void openLineup(Team team) {
         User user = currentUser();
         Meldungen.versuchen(() -> new LineupDialog("Startkarte: " + team.getName(), "Speichern",
-                playerService.list(team.getClub(), user), team.getPlayers(), playerIds -> {
+                competition.getDate(), playerService.list(team.getClub(), user), team.getPlayers(), playerIds -> {
             lineupService.speichern(team.getId(), playerIds, currentUser());
             reload();
         }).open());

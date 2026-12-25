@@ -86,6 +86,18 @@ class StartkartenViewTest extends DataTest {
     }
 
     @Test
+    void namesPlayersWhosePassIsExpiredOnTheDay() {
+        competition = openCompetition();
+        team(2);
+        assertThat(view().getElement().getTextRecursively()).doesNotContain("abgelaufen");
+        competition.setDate(LocalDate.of(2033, 10, 2));
+        competitions.save(competition);
+        assertThat(view().getElement().getTextRecursively())
+                .contains("Pass am Wettbewerbstag abgelaufen: ", "Maier1, Sepp (01.10.2033)")
+                .doesNotContain("Maier2, Sepp (");
+    }
+
+    @Test
     void threeCardsShareAPageAndEachPageIsFollowedByItsBack() {
         competition = openCompetition();
         for (int i = 0; i < 4; i++) {

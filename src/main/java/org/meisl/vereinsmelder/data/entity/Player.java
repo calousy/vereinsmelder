@@ -25,6 +25,11 @@ public class Player extends AbstractEntity {
     /** Comes from the pass list and is therefore not editable here. */
     private boolean fromPassList;
 
+    /** The last day counts as valid; an unknown date is never expired. */
+    public boolean isPassExpiredOn(LocalDate day) {
+        return day != null && passValidUntil != null && passValidUntil.isBefore(day);
+    }
+
     /** Empty if the date is unknown. */
     public String getPassValidUntilText() {
         return passValidUntil == null ? "" : DateTimeFormatter.ofPattern("dd.MM.yyyy").format(passValidUntil);
