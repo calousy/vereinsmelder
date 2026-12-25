@@ -27,7 +27,8 @@ public class LineupDialog extends Dialog {
 
         MultiSelectComboBox<Player> select = new MultiSelectComboBox<>("Startkarte");
         select.setItems(choices);
-        select.setItemLabelGenerator(p -> p.getName() + " (" + p.getPassNumber() + ")");
+        select.setItemLabelGenerator(p -> p.getName() + " (" + p.getPassNumber()
+                + (p.getPassValidUntil() == null ? "" : ", gültig bis " + p.getPassValidUntilText()) + ")");
         select.setValue(selected);
         select.setSelectedItemsOnTop(true);
         select.setWidthFull();

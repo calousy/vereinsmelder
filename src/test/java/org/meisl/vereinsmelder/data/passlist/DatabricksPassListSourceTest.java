@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
@@ -49,15 +50,26 @@ class DatabricksPassListSourceTest {
     static String done(int total) {
         return """
                 {"statement_id":"s1","status":{"state":"SUCCEEDED"},"manifest":{"total_row_count":%d},
-                 "result":{"data_array":[["Sepp","Maier"," 20/1 ","SV Mehring"]]}}""".formatted(total);
+                 "result":{"data_array":[["Sepp","Maier"," 20/1 ","SV Mehring","05.10.2023 - 06.10.2033"]]}}""".formatted(total);
     }
 
     @Test
     void waitsForTheWarehouseAndReadsOnlyTheNeededColumns() {
         responses.add("{\"statement_id\":\"s1\",\"status\":{\"state\":\"PENDING\"}}");
         responses.add(done(1));
-        assertThat(source("a.b.c").load()).containsExactly(new PassListEntry("Sepp", "Maier", "20/1", "SV Mehring"));
-        assertThat(requestBody).contains("SELECT Vorname, Nachname, Passnummer, Verein FROM a.b.c");
+        assertThat(source("a.b.c").load()).containsExactly(new PassListEntry("Sepp", "Maier", "20/1", "SV Mehring",
+                LocalDate.of(2033, 10, 6)));
+        assertThat(requestBody).contains("SELECT Vorname, Nachname, Passnummer, Verein, `Pass gültig` FROM a.b.c");
+    }
+
+    @Test
+    void anUnreadableValidityDoesNotStopTheImport() {
+        for (String text : List.of("", "unbekannt", "05.10.2023 - 31.02.2033")) {
+            responses.add(done(1).replace("05.10.2023 - 06.10.2033", text));
+            assertThat(source("a.b.c").load()).extracting(PassListEntry::validUntil).containsOnlyNulls();
+        }
+        responses.add(done(1).replace("05.10.2023 - ", ""));
+        assertThat(source("a.b.c").load().getFirst().validUntil()).isEqualTo(LocalDate.of(2033, 10, 6));
     }
 
     @Test

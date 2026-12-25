@@ -3,6 +3,7 @@ package org.meisl.vereinsmelder.components;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
+import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.grid.Grid;
@@ -12,6 +13,10 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
+import java.text.DateFormatSymbols;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
 import org.meisl.vereinsmelder.data.entity.Club;
 import org.meisl.vereinsmelder.data.entity.Player;
 import org.meisl.vereinsmelder.data.service.PlayerService;
@@ -37,6 +42,9 @@ public class PlayersPanel extends VerticalLayout {
         grid.addColumn(Player::getLastname).setHeader("Name").setSortable(true);
         grid.addColumn(Player::getFirstname).setHeader("Vorname").setSortable(true);
         grid.addColumn(Player::getPassNumber).setHeader("Passnummer").setSortable(true);
+        grid.addColumn(Player::getPassValidUntilText).setHeader("Pass gültig bis").setSortable(true)
+                .setComparator(Comparator.comparing(Player::getPassValidUntil,
+                        Comparator.nullsLast(Comparator.naturalOrder())));
         grid.addComponentColumn(player -> {
             if (player.isFromPassList()) {
                 return new Span("aus Passliste");
@@ -63,12 +71,15 @@ public class PlayersPanel extends VerticalLayout {
         TextField firstname = new TextField("Vorname");
         TextField lastname = new TextField("Name");
         TextField passNumber = new TextField("Passnummer");
+        DatePicker validUntil = new DatePicker("Pass gültig bis");
+        validUntil.setI18n(germanCalendar());
+        validUntil.setValue(player.getPassValidUntil());
         firstname.setValue(player.getFirstname() == null ? "" : player.getFirstname());
         lastname.setValue(player.getLastname() == null ? "" : player.getLastname());
         passNumber.setValue(player.getPassNumber() == null ? "" : player.getPassNumber());
 
         Dialog dialog = new Dialog(player.getId() == null ? "Spieler hinzufügen" : "Spieler bearbeiten");
-        dialog.add(new FormLayout(firstname, lastname, passNumber));
+        dialog.add(new FormLayout(firstname, lastname, passNumber, validUntil));
         Button saveButton = new Button("Speichern", event -> {
             Player edited = new Player();
             edited.setId(player.getId());
@@ -76,6 +87,7 @@ public class PlayersPanel extends VerticalLayout {
             edited.setFirstname(firstname.getValue());
             edited.setLastname(lastname.getValue());
             edited.setPassNumber(passNumber.getValue());
+            edited.setPassValidUntil(validUntil.getValue());
             if (Meldungen.versuchen(() -> playerService.save(edited, authenticatedUser.get().orElse(null)))) {
                 dialog.close();
                 refresh();
@@ -84,6 +96,18 @@ public class PlayersPanel extends VerticalLayout {
         saveButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         dialog.getFooter().add(new Button("Abbrechen", event -> dialog.close()), saveButton);
         dialog.open();
+    }
+
+    private static DatePicker.DatePickerI18n germanCalendar() {
+        DateFormatSymbols german = DateFormatSymbols.getInstance(Locale.GERMANY);
+        return new DatePicker.DatePickerI18n()
+                .setMonthNames(List.of(german.getMonths()).subList(0, 12))
+                .setWeekdays(List.of(german.getWeekdays()).subList(1, 8))
+                .setWeekdaysShort(List.of("So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"))
+                .setFirstDayOfWeek(1)
+                .setDateFormat("dd.MM.yyyy")
+                .setToday("Heute")
+                .setCancel("Abbrechen");
     }
 
     private void remove(Player player) {

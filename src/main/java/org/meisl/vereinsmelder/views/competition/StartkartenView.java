@@ -111,17 +111,17 @@ public class StartkartenView extends Div implements HasUrlParameter<String> {
     private static Table createTable(Team team) {
         Table table = new Table();
         TableColumnGroup widths = table.addColumnGroup();
-        for (String width : new String[] {"3.5%", "15.5%", "19%", "19%", "16%", "2%", "25%"}) {
+        for (String width : new String[] {"3.5%", "13.5%", "18%", "18%", "12%", "11%", "2%", "22%"}) {
             widths.addColumn().setWidth(width);
         }
         TableRow club = table.addHeaderRow();
-        club.addHeaderCell(field("Verein / Verband Mannschaftsbezeichnung", team.getName())).setColspan(5);
+        club.addHeaderCell(field("Verein / Verband Mannschaftsbezeichnung", team.getName())).setColspan(6);
         gap(club);
         club.addHeaderCell("Eintragungen des Schiedsrichters").addClassName("gross");
         TableRow columns = table.addHeaderRow();
         // The app does not know who leads the team, so this is marked by hand.
         columns.addHeaderCell("C = Ma.-führer(in), E = Ersatz").setColspan(2);
-        columns.addHeaderCells("Name", "Vorname", "Spielerpaß-Nr.");
+        columns.addHeaderCells("Name", "Vorname", "Spielerpaß-Nr.", "gültig bis");
         gap(columns);
         columns.addHeaderCell("Strafen / Bußgelder etc.");
 
@@ -131,11 +131,12 @@ public class StartkartenView extends Div implements HasUrlParameter<String> {
             TableRow row = table.addRow(String.valueOf(i + 1), "Spieler (in)");
             if (i < players.size()) {
                 Player player = players.get(i);
-                for (String text : List.of(player.getLastname(), player.getFirstname(), player.getPassNumber())) {
+                for (String text : List.of(player.getLastname(), player.getFirstname(), player.getPassNumber(),
+                        player.getPassValidUntilText())) {
                     row.addDataCell(text).setClassName("lang", text.length() > LONG_TEXT);
                 }
             } else {
-                row.addDataCells("", "", "");
+                row.addDataCells("", "", "", "");
             }
             gap(row);
             row.addDataCell("");

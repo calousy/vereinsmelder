@@ -70,3 +70,10 @@ databaseChangeLog:
         - sqlFile:
             path: scripts/10-password-reset.sql
             relativeToChangelogFile: true
+  - changeSet:
+      id: pass_valid_until
+      author: Klaus Meisl
+      changes:
+        - sqlFile:
+            path: scripts/11-pass-valid-until.sql
+            relativeToChangelogFile: true

@@ -99,6 +99,7 @@ public class PassListImportService {
             player.setFirstname(entry.firstname());
             player.setLastname(entry.lastname());
             player.setPassNumber(entry.passNumber());
+            player.setPassValidUntil(entry.validUntil());
             player.setFromPassList(true);
             player.setActive(true);
             player = players.save(player);

@@ -6,6 +6,10 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +26,8 @@ public class DatabricksPassListSource implements PassListSource {
 
     private static final Logger LOG = LoggerFactory.getLogger(DatabricksPassListSource.class);
     private static final int MAX_POLLS = 60;
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.uuuu")
+            .withResolverStyle(ResolverStyle.STRICT);
 
     private final String host;
     private final String warehouseId;
@@ -55,7 +61,7 @@ public class DatabricksPassListSource implements PassListSource {
         }
         String body = json.writeValueAsString(Map.of(
                 "warehouse_id", warehouseId,
-                "statement", "SELECT Vorname, Nachname, Passnummer, Verein FROM " + table,
+                "statement", "SELECT Vorname, Nachname, Passnummer, Verein, `Pass gültig` FROM " + table,
                 "wait_timeout", "30s"));
         try (HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build()) {
             JsonNode response = send(client, request("/api/2.0/sql/statements")
@@ -112,7 +118,8 @@ public class DatabricksPassListSource implements PassListSource {
         }
         List<PassListEntry> entries = new ArrayList<>();
         for (JsonNode row : response.path("result").path("data_array")) {
-            entries.add(new PassListEntry(text(row, 0), text(row, 1), text(row, 2), text(row, 3)));
+            entries.add(new PassListEntry(text(row, 0), text(row, 1), text(row, 2), text(row, 3),
+                    validUntil(text(row, 4))));
         }
         if (entries.size() != response.path("manifest").path("total_row_count").asInt(-1)) {
             throw new PassListException("Die Passliste kam unvollständig an.");
@@ -130,12 +137,23 @@ public class DatabricksPassListSource implements PassListSource {
             return "Die Tabelle " + table + " gibt es nicht. Bitte DATABRICKS_PASS_TABLE prüfen.";
         }
         if (detail.contains("UNRESOLVED_COLUMN")) {
-            return "In der Tabelle " + table + " fehlt eine Spalte. Nötig sind Vorname, Nachname, Passnummer und Verein.";
+            return "In der Tabelle " + table + " fehlt eine Spalte. Nötig sind Vorname, Nachname, Passnummer, "
+                    + "Verein und Pass gültig.";
         }
         if (detail.contains("INSUFFICIENT_PERMISSIONS")) {
             return "Dem Token fehlt das Leserecht auf die Tabelle " + table + ".";
         }
         return "Die Abfrage der Passliste ist fehlgeschlagen (" + state(response) + ").";
+    }
+
+    /** The list holds a period like "05.10.2023 - 06.10.2033"; its end counts. */
+    private static LocalDate validUntil(String period) {
+        try {
+            return LocalDate.parse(period.substring(period.lastIndexOf(' ') + 1), DATE);
+        } catch (DateTimeParseException e) {
+            LOG.warn("Unreadable pass validity: \"{}\"", period);
+            return null;
+        }
     }
 
     private static String text(JsonNode row, int column) {

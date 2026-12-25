@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.html.Table;
 import com.vaadin.flow.component.html.TableRow;
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -39,6 +40,7 @@ class StartkartenViewTest extends DataTest {
         for (int i = 1; i <= playerCount; i++) {
             Player player = player(club, "20/" + i);
             player.setLastname("Maier" + i);
+            player.setPassValidUntil(i == 2 ? null : LocalDate.of(2033, 10, i));
             ids.add(players.save(player).getId());
         }
         User admin = user(null, Role.ADMIN);
@@ -73,6 +75,9 @@ class StartkartenViewTest extends DataTest {
                 assertThat(text).startsWith(String.valueOf(row + 1));
                 if (row < playerCount) {
                     assertThat(text).contains("Maier" + (row + 1), "Sepp", "20/" + (row + 1));
+                    if (row != 1) {
+                        assertThat(text).contains("0" + (row + 1) + ".10.2033");
+                    }
                 } else {
                     assertThat(text).doesNotContain("Maier", "Sepp", "20/");
                 }
