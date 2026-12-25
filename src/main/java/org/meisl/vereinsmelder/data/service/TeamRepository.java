@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface TeamRepository extends JpaRepository<Team, UUID> {
 
-    @Query("select distinct t from Team t left join fetch t.players "
+    @Query("select distinct t from Team t left join fetch t.lineup "
             + "where t.competition.id = :competitionId and t.enabled = true order by t.registered, t.name")
     List<Team> findActiveWithPlayers(UUID competitionId);
 }

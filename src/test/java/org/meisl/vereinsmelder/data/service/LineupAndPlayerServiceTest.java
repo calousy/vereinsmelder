@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDate;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.Collection;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,7 +41,11 @@ class LineupAndPlayerServiceTest extends DataTest {
         admin = user(null, Role.ADMIN);
     }
 
-    Set<Player> card(Competition competition) {
+    Map<Integer, Player> rows(Competition competition) {
+        return lineups.teams(competition.getId()).getFirst().getLineup();
+    }
+
+    Collection<Player> card(Competition competition) {
         return lineups.teams(competition.getId()).getFirst().getPlayers();
     }
 
@@ -50,40 +54,55 @@ class LineupAndPlayerServiceTest extends DataTest {
         Competition competition = openCompetition();
         Player a = player(club, "20/1");
         Player b = player(club, "20/2");
-        Team team = melder.melden(competition.getId(), club.getId(), Set.of(a.getId()), manager);
+        Team team = melder.melden(competition.getId(), club.getId(), lineup(a), manager);
         assertThat(card(competition)).containsExactly(a);
 
-        lineups.speichern(team.getId(), Set.of(a.getId(), b.getId()), manager);
+        lineups.speichern(team.getId(), lineup(a, b), manager);
         assertThat(card(competition)).containsExactlyInAnyOrder(a, b);
-        lineups.speichern(team.getId(), Set.of(a.getId(), b.getId()), manager);
+        lineups.speichern(team.getId(), lineup(a, b), manager);
         assertThat(history.verlauf(competition.getId(), manager)).hasSize(2);
     }
 
     @Test
-    void aCardHoldsAtMostFivePlayersEvenForTheAdmin() {
+    void playersKeepTheirRowsAndCanSwapThem() {
         Competition competition = openCompetition();
-        Set<UUID> five = new HashSet<>();
-        for (int i = 1; i <= 5; i++) {
-            five.add(player(club, "20/" + i).getId());
-        }
-        Set<UUID> six = new HashSet<>(five);
-        six.add(player(club, "20/6").getId());
+        Player a = player(club, "20/1");
+        Player b = player(club, "20/2");
+        Team team = melder.melden(competition.getId(), club.getId(), Map.of(1, a.getId(), 4, b.getId()), manager);
+        assertThat(rows(competition)).isEqualTo(Map.of(1, a, 4, b));
+        lineups.speichern(team.getId(), Map.of(1, b.getId(), 4, a.getId()), manager);
+        assertThat(rows(competition)).isEqualTo(Map.of(1, b, 4, a));
+        assertThat(history.verlauf(competition.getId(), manager)).hasSize(2);
+        lineups.speichern(team.getId(), Map.of(6, a.getId()), manager);
+        assertThat(rows(competition)).isEqualTo(Map.of(6, a));
+    }
 
-        Team team = melder.melden(competition.getId(), club.getId(), five, manager);
-        assertThat(card(competition)).hasSize(5);
-        assertThatThrownBy(() -> lineups.speichern(team.getId(), six, admin))
-                .isInstanceOf(MeldungException.class).hasMessageContaining("höchstens 5 Spieler");
-        assertThatThrownBy(() -> melder.melden(competition.getId(), club.getId(), six, manager))
+    @Test
+    void aCardHasSixRowsEvenForTheAdminAndNobodyTwice() {
+        Competition competition = openCompetition();
+        Player[] six = new Player[6];
+        for (int i = 0; i < 6; i++) {
+            six[i] = player(club, "20/" + i);
+        }
+        Map<Integer, UUID> seven = lineup(six);
+        seven.put(7, player(club, "20/7").getId());
+
+        Team team = melder.melden(competition.getId(), club.getId(), lineup(six), manager);
+        assertThatThrownBy(() -> lineups.speichern(team.getId(), seven, admin))
+                .isInstanceOf(MeldungException.class).hasMessageContaining("höchstens 6 Spieler");
+        assertThatThrownBy(() -> lineups.speichern(team.getId(), lineup(six[0], six[0]), manager))
+                .isInstanceOf(MeldungException.class).hasMessageContaining("mehrfach");
+        assertThatThrownBy(() -> melder.melden(competition.getId(), club.getId(), seven, manager))
                 .isInstanceOf(MeldungException.class);
         assertThat(lineups.teams(competition.getId())).hasSize(1);
-        assertThat(card(competition)).hasSize(5);
+        assertThat(card(competition)).hasSize(6);
     }
 
     @Test
     void playersOfOtherClubsAreRefusedAndNothingIsRegistered() {
         Competition competition = openCompetition();
         Player foreign = player(club("TSV Polling"), "20/3");
-        assertThatThrownBy(() -> melder.melden(competition.getId(), club.getId(), Set.of(foreign.getId()), manager))
+        assertThatThrownBy(() -> melder.melden(competition.getId(), club.getId(), lineup(foreign), manager))
                 .isInstanceOf(MeldungException.class);
         assertThat(lineups.teams(competition.getId())).isEmpty();
         assertThat(history.verlauf(competition.getId(), admin)).isEmpty();
@@ -94,22 +113,22 @@ class LineupAndPlayerServiceTest extends DataTest {
         Competition competition = openCompetition();
         Player a = player(club, "20/1");
         Player b = player(club, "20/2");
-        Team team = melder.melden(competition.getId(), club.getId(), Set.of(a.getId()), manager);
+        Team team = melder.melden(competition.getId(), club.getId(), lineup(a), manager);
         playerService.remove(a.getId(), manager);
-        lineups.speichern(team.getId(), Set.of(a.getId(), b.getId()), manager);
+        lineups.speichern(team.getId(), lineup(a, b), manager);
         assertThat(card(competition)).containsExactlyInAnyOrder(a, b);
 
-        Team second = melder.melden(competition.getId(), club.getId(), Set.of(), manager);
-        assertThatThrownBy(() -> lineups.speichern(second.getId(), Set.of(a.getId()), manager))
+        Team second = melder.melden(competition.getId(), club.getId(), lineup(), manager);
+        assertThatThrownBy(() -> lineups.speichern(second.getId(), lineup(a), manager))
                 .isInstanceOf(MeldungException.class);
     }
 
     @Test
     void cardIsEditableThroughTheCompetitionDayAndByTheAdminAfterwards() {
         LocalDate today = LocalDate.now(BERLIN);
-        Set<UUID> ids = Set.of(player(club, "20/1").getId());
-        Team onTheDay = melder.melden(competition(today, null).getId(), club.getId(), Set.of(), admin);
-        Team over = melder.melden(competition(today.minusDays(1), null).getId(), club.getId(), Set.of(), admin);
+        Map<Integer, UUID> ids = lineup(player(club, "20/1"));
+        Team onTheDay = melder.melden(competition(today, null).getId(), club.getId(), lineup(), admin);
+        Team over = melder.melden(competition(today.minusDays(1), null).getId(), club.getId(), lineup(), admin);
         lineups.speichern(onTheDay.getId(), ids, manager);
         assertThatThrownBy(() -> lineups.speichern(over.getId(), ids, manager)).isInstanceOf(MeldungException.class);
         lineups.speichern(over.getId(), ids, admin);

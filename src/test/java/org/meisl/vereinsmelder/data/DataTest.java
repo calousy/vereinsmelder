@@ -3,7 +3,9 @@ package org.meisl.vereinsmelder.data;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.meisl.vereinsmelder.data.entity.Club;
@@ -64,6 +66,15 @@ public abstract class DataTest {
         user.setManagerOf(club);
         user.setRoles(new HashSet<>(Set.of(roles)));
         return users.save(user);
+    }
+
+    /** The given players in rows 1, 2, ... */
+    protected static Map<Integer, UUID> lineup(Player... players) {
+        Map<Integer, UUID> lineup = new HashMap<>();
+        for (Player player : players) {
+            lineup.put(lineup.size() + 1, player.getId());
+        }
+        return lineup;
     }
 
     protected Player player(Club club, String passNumber) {

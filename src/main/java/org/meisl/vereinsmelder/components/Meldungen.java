@@ -23,7 +23,7 @@ public final class Meldungen {
     }
 
     public static void fehler(String message) {
-        Notification.show(message, 6000, Notification.Position.MIDDLE)
+        Notification.show(message, 10000, Notification.Position.MIDDLE)
                 .addThemeVariants(NotificationVariant.LUMO_ERROR);
     }
 

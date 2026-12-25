@@ -2,6 +2,7 @@ package org.meisl.vereinsmelder.data.service;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -56,7 +57,7 @@ public class MelderService {
     }
 
     @Transactional
-    public Team melden(UUID competitionId, UUID clubId, Set<UUID> playerIds, User actor) {
+    public Team melden(UUID competitionId, UUID clubId, Map<Integer, UUID> playerIds, User actor) {
         Competition competition = competitions.findById(competitionId).orElseThrow();
         Club club = clubs.findById(clubId).orElseThrow();
         pruefen(competition, club, actor);

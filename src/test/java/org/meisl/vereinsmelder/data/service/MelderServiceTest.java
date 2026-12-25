@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.meisl.vereinsmelder.data.DataTest;
@@ -41,7 +40,7 @@ class MelderServiceTest extends DataTest {
     }
 
     Team melden(Competition competition, User actor) {
-        return melder.melden(competition.getId(), club.getId(), Set.of(), actor);
+        return melder.melden(competition.getId(), club.getId(), lineup(), actor);
     }
 
     List<String> teamNames() {

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,6 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 class PassListImportServiceTest extends DataTest {
 
+    static final LocalDate VALID_UNTIL = LocalDate.of(2033, 10, 6);
+
     @MockitoBean
     PassListSource source;
     @Autowired
@@ -35,7 +38,7 @@ class PassListImportServiceTest extends DataTest {
     }
 
     PassListEntry entry(String pass, String clubName) {
-        return new PassListEntry("Sepp", "Maier", pass, clubName);
+        return new PassListEntry("Sepp", "Maier", pass, clubName, VALID_UNTIL);
     }
 
     List<Player> active(Club club) {
@@ -79,6 +82,7 @@ class PassListImportServiceTest extends DataTest {
         service.importieren(admin);
         assertThat(active(club)).containsExactly(manual);
         assertThat(manual.isFromPassList()).isTrue();
+        assertThat(manual.getPassValidUntil()).isEqualTo(VALID_UNTIL);
 
         Club other = club("TSV Polling");
         when(source.load()).thenReturn(List.of(entry("20/1", other.getName())));

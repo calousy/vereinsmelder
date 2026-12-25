@@ -10,7 +10,6 @@ import static org.mockito.Mockito.verify;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -99,7 +98,7 @@ class MailTest extends DataTest {
         Player player = player(club, "20/1");
         Competition competition = openCompetition();
 
-        melder.melden(competition.getId(), club.getId(), Set.of(player.getId()), user(null, Role.ADMIN));
+        melder.melden(competition.getId(), club.getId(), lineup(player), user(null, Role.ADMIN));
 
         List<SimpleMailMessage> mails = sent(2);
         assertThat(mails).extracting(m -> m.getTo()[0])
@@ -114,8 +113,8 @@ class MailTest extends DataTest {
 
     @Test
     void confirmsWithdrawalsButNotLineupsOrRefusals() {
-        Team team = melder.melden(openCompetition().getId(), club.getId(), Set.of(), manager);
-        lineups.speichern(team.getId(), Set.of(player(club, "20/1").getId()), manager);
+        Team team = melder.melden(openCompetition().getId(), club.getId(), lineup(), manager);
+        lineups.speichern(team.getId(), lineup(player(club, "20/1")), manager);
         melder.abmelden(team.getId(), manager);
         assertThatThrownBy(() -> melder.abmelden(team.getId(), manager)).isInstanceOf(MeldungException.class);
         assertThat(sent(2)).extracting(SimpleMailMessage::getSubject).containsExactlyInAnyOrder(
@@ -124,9 +123,9 @@ class MailTest extends DataTest {
 
     @Test
     void refusedRegistrationSendsNothing() {
-        UUID foreign = player(club("TSV Polling"), "20/1").getId();
+        Player foreign = player(club("TSV Polling"), "20/1");
         UUID competition = openCompetition().getId();
-        assertThatThrownBy(() -> melder.melden(competition, club.getId(), Set.of(foreign), manager))
+        assertThatThrownBy(() -> melder.melden(competition, club.getId(), lineup(foreign), manager))
                 .isInstanceOf(MeldungException.class);
         nothingSent();
     }
@@ -135,7 +134,7 @@ class MailTest extends DataTest {
     void aBrokenMailServerDoesNotStopTheRegistration() {
         doThrow(new MailSendException("down")).when(sender).send(any(SimpleMailMessage.class));
         Competition competition = openCompetition();
-        melder.melden(competition.getId(), club.getId(), Set.of(), manager);
+        melder.melden(competition.getId(), club.getId(), lineup(), manager);
         sent(1);
         assertThat(lineups.teams(competition.getId())).hasSize(1);
     }

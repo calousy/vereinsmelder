@@ -2,10 +2,13 @@ package org.meisl.vereinsmelder.data.service;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.meisl.vereinsmelder.data.entity.Player;
 import org.meisl.vereinsmelder.data.entity.RegistrationEvent;
 import org.meisl.vereinsmelder.data.entity.Team;
@@ -18,7 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class LineupService {
 
-    public static final int MAX_PLAYERS = 5;
+    /** Row 1 is the captain, row 2 the substitute captain. */
+    public static final int ROWS = 6;
 
     private final TeamRepository teams;
     private final PlayerRepository players;
@@ -51,7 +55,7 @@ public class LineupService {
     }
 
     @Transactional
-    public void speichern(UUID teamId, Set<UUID> playerIds, User actor) {
+    public void speichern(UUID teamId, Map<Integer, UUID> playerIds, User actor) {
         Team team = teams.findById(teamId).orElseThrow();
         if (!kannBearbeiten(team, actor)) {
             throw new MeldungException("Diese Startkarte kann nicht mehr geändert werden.");
@@ -62,20 +66,26 @@ public class LineupService {
     }
 
     /** Returns whether the card changed. Players already on the card may stay, even if they left the club since. */
-    boolean zuweisen(Team team, Set<UUID> playerIds) {
-        if (playerIds.size() > MAX_PLAYERS) {
-            throw new MeldungException("Auf eine Startkarte passen höchstens " + MAX_PLAYERS + " Spieler.");
+    boolean zuweisen(Team team, Map<Integer, UUID> playerIds) {
+        if (playerIds.keySet().stream().anyMatch(row -> row < 1 || row > ROWS)) {
+            throw new MeldungException("Auf eine Startkarte passen höchstens " + ROWS + " Spieler.");
         }
-        Set<Player> selected = new HashSet<>(players.findAllById(playerIds));
-        boolean valid = selected.size() == playerIds.size() && selected.stream().allMatch(p ->
+        Map<UUID, Player> found = players.findAllById(playerIds.values()).stream()
+                .collect(Collectors.toMap(Player::getId, Function.identity()));
+        if (new HashSet<>(playerIds.values()).size() < playerIds.size()) {
+            throw new MeldungException("Ein Spieler steht mehrfach auf der Startkarte.");
+        }
+        boolean valid = found.size() == playerIds.size() && found.values().stream().allMatch(p ->
                 team.getPlayers().contains(p) || p.isActive() && p.getClub().equals(team.getClub()));
         if (!valid) {
             throw new MeldungException("Ein ausgewählter Spieler gehört nicht (mehr) zu diesem Verein.");
         }
-        if (team.getPlayers().equals(selected)) {
+        Map<Integer, Player> selected = new HashMap<>();
+        playerIds.forEach((row, id) -> selected.put(row, found.get(id)));
+        if (team.getLineup().equals(selected)) {
             return false;
         }
-        team.setPlayers(selected);
+        team.setLineup(selected);
         teams.save(team);
         return true;
     }
