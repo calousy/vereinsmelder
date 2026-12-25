@@ -159,9 +159,9 @@ public class StartkartenView extends Div implements HasUrlParameter<String> {
         return field;
     }
 
+    /** Only the town, like on the paper form. */
     private static String place(Venue venue) {
-        return venue == null ? "" : Stream.of(venue.getName(), venue.getToponym())
-                .filter(text -> text != null && !text.isBlank()).distinct().collect(Collectors.joining(", "));
+        return venue == null || venue.getToponym() == null ? "" : venue.getToponym();
     }
 
     /** The back of a card, for players without their pass. */
