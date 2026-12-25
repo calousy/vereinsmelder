@@ -84,3 +84,10 @@ databaseChangeLog:
         - sqlFile:
             path: scripts/12-lineup-rows.sql
             relativeToChangelogFile: true
+  - changeSet:
+      id: venue_text
+      author: Klaus Meisl
+      changes:
+        - sqlFile:
+            path: scripts/13-venue-text.sql
+            relativeToChangelogFile: true

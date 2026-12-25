@@ -92,7 +92,9 @@ public class MelderService {
     private void bestaetigen(RegistrationEvent event, Competition competition) {
         events.publishEvent(new RegistrationMail(event.getType() == RegistrationEvent.Type.REGISTERED,
                 event.getClubId(), event.getTeamName(), competition.getId(), competition.getName(),
-                competition.getDate(), competition.getRegistrationEnd(), event.getHappenedAt(),
+                competition.getDate(),
+                competition.getVenue() == null ? null : competition.getVenue().getDescription(),
+                competition.getRegistrationEnd(), event.getHappenedAt(),
                 event.getActorName(), event.isByAdmin()));
     }
 
