@@ -37,6 +37,7 @@ import org.meisl.vereinsmelder.views.about.AboutView;
 import org.meisl.vereinsmelder.views.competition.CompetitionsView;
 import org.meisl.vereinsmelder.views.masterdata.club.ClubsView;
 import org.meisl.vereinsmelder.views.masterdata.user.UsersView;
+import org.meisl.vereinsmelder.views.masterdata.venue.VenuesView;
 import org.meisl.vereinsmelder.views.myclub.MyClub;
 import org.meisl.vereinsmelder.views.user.UserSettingsView;
 
@@ -101,6 +102,7 @@ public class MainLayout extends AppLayout implements AfterNavigationObserver {
                 nav.addItem(stammdaten);
                 stammdaten.addItem(new SideNavItem("Benutzer", UsersView.class, VaadinIcon.USERS.create()));
                 stammdaten.addItem(new SideNavItem("Vereine", ClubsView.class, VaadinIcon.FLAG.create()));
+                stammdaten.addItem(new SideNavItem("Orte", VenuesView.class, VaadinIcon.MAP_MARKER.create()));
             }
         });
 

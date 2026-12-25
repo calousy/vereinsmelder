@@ -21,11 +21,13 @@ import org.meisl.vereinsmelder.data.entity.PasswordReset;
 import org.meisl.vereinsmelder.data.entity.Player;
 import org.meisl.vereinsmelder.data.entity.Team;
 import org.meisl.vereinsmelder.data.entity.User;
+import org.meisl.vereinsmelder.data.entity.Venue;
 import org.meisl.vereinsmelder.data.service.LineupService;
 import org.meisl.vereinsmelder.data.service.MelderService;
 import org.meisl.vereinsmelder.data.service.PasswordResetRepository;
 import org.meisl.vereinsmelder.data.service.PasswordResetService;
 import org.meisl.vereinsmelder.data.service.UserService;
+import org.meisl.vereinsmelder.data.service.VenueService;
 import org.meisl.vereinsmelder.data.service.exception.MeldungException;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,6 +56,8 @@ class MailTest extends DataTest {
     UserService userService;
     @Autowired
     PasswordEncoder encoder;
+    @Autowired
+    VenueService venues;
 
     Club club;
     User manager;
@@ -109,6 +113,20 @@ class MailTest extends DataTest {
             assertThat(m.getText()).contains("Hans Huber (durch Admin)", "Meldefrist: ",
                     "https://melden.example.org/wettbewerb/" + competition.getId()).doesNotContain("Maier", "20/1");
         });
+    }
+
+    @Test
+    void namesTheVenueIfThereIsOne() {
+        Venue venue = new Venue();
+        venue.setName("Stockhalle");
+        venue.setToponym("Mehring");
+        Competition competition = openCompetition();
+        melder.melden(competition.getId(), club.getId(), lineup(), manager);
+        assertThat(sent(1).getFirst().getText()).doesNotContain("Ort:");
+        competition.setVenue(venues.save(venue));
+        competitions.save(competition);
+        melder.melden(competition.getId(), club.getId(), lineup(), manager);
+        assertThat(sent(2).getLast().getText()).contains("\nOrt: Stockhalle, Mehring\n");
     }
 
     @Test
