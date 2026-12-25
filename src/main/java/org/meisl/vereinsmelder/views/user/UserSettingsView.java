@@ -4,6 +4,8 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.TabSheet;
@@ -17,12 +19,12 @@ import com.vaadin.flow.router.Route;
 import org.meisl.vereinsmelder.data.entity.Club;
 import org.meisl.vereinsmelder.data.entity.User;
 import org.meisl.vereinsmelder.data.service.UserService;
+import org.meisl.vereinsmelder.data.service.exception.WrongPasswordException;
 import org.meisl.vereinsmelder.security.AuthenticatedUser;
 import org.meisl.vereinsmelder.views.MainLayout;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import jakarta.annotation.security.PermitAll;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
 
@@ -34,15 +36,13 @@ public class UserSettingsView extends VerticalLayout {
     private final Binder<User> userBinder = new Binder<>();
     private final AuthenticatedUser authenticatedUser;
     private final UserService userService;
-    private final PasswordEncoder passwordEncoder;
 
     private final TabSheet tabSheet = new TabSheet();
 
     public UserSettingsView(@Autowired AuthenticatedUser authenticatedUser,
-                            UserService userService, PasswordEncoder passwordEncoder) {
+                            UserService userService) {
         this.authenticatedUser = authenticatedUser;
         this.userService = userService;
-        this.passwordEncoder = passwordEncoder;
 
         User user = authenticatedUser.get().get();
 
@@ -110,19 +110,38 @@ public class UserSettingsView extends VerticalLayout {
         Button saveButton = new Button("Speichern", VaadinIcon.DISC.create());
         saveButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         saveButton.addClickListener(listener -> {
+            passwordField.setInvalid(false);
+            newPasswordField1.setInvalid(false);
+            newPasswordField2.setInvalid(false);
+            if (newPasswordField1.isEmpty()) {
+                newPasswordField1.setErrorMessage("Neues Passwort darf nicht leer sein");
+                newPasswordField1.setInvalid(true);
+                return;
+            }
             if (!newPasswordField1.getValue().equals(newPasswordField2.getValue())) {
                 newPasswordField2.setErrorMessage("nicht identisch");
                 newPasswordField2.setInvalid(true);
                 return;
             }
-            boolean matches = passwordEncoder.matches(newPasswordField1.getValue(), user.getHashedPassword());
-            if (!matches) {
-                passwordField.setErrorMessage("Altes Passwort falsch");
+            try {
+                User stored = userService.changePassword(user.getId(), passwordField.getValue(),
+                        newPasswordField1.getValue());
+                // The settings tab saves this object, it must not bring back the old hash
+                user.setHashedPassword(stored.getHashedPassword());
+            } catch (WrongPasswordException e) {
+                passwordField.setErrorMessage(e.getMessage());
                 passwordField.setInvalid(true);
                 return;
             }
-            user.setHashedPassword(passwordEncoder.encode(newPasswordField1.getValue()));
-            userService.update(user);
+            passwordField.clear();
+            newPasswordField1.clear();
+            newPasswordField2.clear();
+            // clear() triggers the required check, the empty fields are no mistake here
+            passwordField.setInvalid(false);
+            newPasswordField1.setInvalid(false);
+            newPasswordField2.setInvalid(false);
+            Notification.show("Passwort geändert.", 4000, Notification.Position.BOTTOM_START)
+                    .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
         });
 
         Button resetButton = new Button("Zurücksetzen");

@@ -9,11 +9,13 @@ import org.meisl.vereinsmelder.data.entity.Club;
 import org.meisl.vereinsmelder.data.entity.User;
 import org.meisl.vereinsmelder.data.service.exception.EmailExistsException;
 import org.meisl.vereinsmelder.data.service.exception.UsernameExistsException;
+import org.meisl.vereinsmelder.data.service.exception.WrongPasswordException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class UserService {
@@ -34,6 +36,20 @@ public class UserService {
 
     public User update(User entity) {
         return repository.save(entity);
+    }
+
+    /** Changes only the password hash; roles and everything else stay as stored. */
+    @Transactional
+    public User changePassword(UUID id, String oldPassword, String newPassword) throws WrongPasswordException {
+        if (newPassword.isEmpty()) {
+            throw new IllegalArgumentException("Neues Passwort darf nicht leer sein");
+        }
+        User stored = repository.findById(id).orElseThrow();
+        if (!passwordEncoder.matches(oldPassword, stored.getHashedPassword())) {
+            throw new WrongPasswordException();
+        }
+        stored.setHashedPassword(passwordEncoder.encode(newPassword));
+        return stored;
     }
 
     public User register(User entity, String password)
