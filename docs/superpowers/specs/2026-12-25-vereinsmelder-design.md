@@ -31,7 +31,8 @@ E-Mail-Bestätigungen und „Passwort vergessen“ (nächster Schritt).
 - Freigabe = Rolle Manager oder Super-Manager. Bestehende Benutzer mit Verein behalten ihren Zugang.
 - Ohne Meldefrist ist Melden bis einschließlich Wettbewerbstag möglich. Uhrzeiten gelten in Europe/Berlin.
 - Startkarte ist bis einschließlich Wettbewerbstag änderbar, für den Admin immer. „Fehlt“ = kein Spieler.
-- Passnummer ist Pflicht und im Verein eindeutig. Es gibt keine Mindest- oder Höchstzahl an Spielern.
+- Passnummer ist Pflicht und im Verein eindeutig. Auf einer Startkarte stehen höchstens 5 Spieler
+  (Vorgabe vom 25.12.2026, gilt auch für den Admin); eine Mindestzahl gibt es nicht.
 - Entfernte Spieler werden nur ausgeblendet, damit alte Startkarten vollständig bleiben.
 - Alte Meldungen werden in den Verlauf übernommen; wer gemeldet hat, ist dort „unbekannt“.
 - Auch Änderungen der Startkarte stehen im Verlauf (ohne Spielernamen).

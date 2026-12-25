@@ -11,6 +11,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import org.meisl.vereinsmelder.data.entity.Player;
+import org.meisl.vereinsmelder.data.service.LineupService;
 
 /** Picks the players of a line-up card. Stays open if saving is refused. */
 public class LineupDialog extends Dialog {
@@ -32,7 +33,7 @@ public class LineupDialog extends Dialog {
         select.setWidthFull();
         select.setHelperText(choices.isEmpty()
                 ? "Für diesen Verein sind noch keine Spieler hinterlegt."
-                : "Freiwillig. Bis zum Wettbewerbstag änderbar.");
+                : "Freiwillig, höchstens " + LineupService.MAX_PLAYERS + " Spieler. Bis zum Wettbewerbstag änderbar.");
         add(select);
 
         Button saveButton = new Button(saveText, event -> {
@@ -42,6 +43,13 @@ public class LineupDialog extends Dialog {
             }
         });
         saveButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        select.setErrorMessage("Höchstens " + LineupService.MAX_PLAYERS + " Spieler. Bitte jemanden abwählen.");
+        select.setManualValidation(true);
+        select.addValueChangeListener(event -> {
+            boolean tooMany = event.getValue().size() > LineupService.MAX_PLAYERS;
+            select.setInvalid(tooMany);
+            saveButton.setEnabled(!tooMany);
+        });
         getFooter().add(new Button("Abbrechen", event -> close()), saveButton);
     }
 }

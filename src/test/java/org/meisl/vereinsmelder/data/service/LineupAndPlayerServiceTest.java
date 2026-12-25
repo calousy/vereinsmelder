@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -56,6 +57,26 @@ class LineupAndPlayerServiceTest extends DataTest {
         assertThat(card(competition)).containsExactlyInAnyOrder(a, b);
         lineups.speichern(team.getId(), Set.of(a.getId(), b.getId()), manager);
         assertThat(history.verlauf(competition.getId(), manager)).hasSize(2);
+    }
+
+    @Test
+    void aCardHoldsAtMostFivePlayersEvenForTheAdmin() {
+        Competition competition = openCompetition();
+        Set<UUID> five = new HashSet<>();
+        for (int i = 1; i <= 5; i++) {
+            five.add(player(club, "20/" + i).getId());
+        }
+        Set<UUID> six = new HashSet<>(five);
+        six.add(player(club, "20/6").getId());
+
+        Team team = melder.melden(competition.getId(), club.getId(), five, manager);
+        assertThat(card(competition)).hasSize(5);
+        assertThatThrownBy(() -> lineups.speichern(team.getId(), six, admin))
+                .isInstanceOf(MeldungException.class).hasMessageContaining("höchstens 5 Spieler");
+        assertThatThrownBy(() -> melder.melden(competition.getId(), club.getId(), six, manager))
+                .isInstanceOf(MeldungException.class);
+        assertThat(lineups.teams(competition.getId())).hasSize(1);
+        assertThat(card(competition)).hasSize(5);
     }
 
     @Test

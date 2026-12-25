@@ -18,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class LineupService {
 
+    public static final int MAX_PLAYERS = 5;
+
     private final TeamRepository teams;
     private final PlayerRepository players;
     private final HistoryService history;
@@ -61,6 +63,9 @@ public class LineupService {
 
     /** Returns whether the card changed. Players already on the card may stay, even if they left the club since. */
     boolean zuweisen(Team team, Set<UUID> playerIds) {
+        if (playerIds.size() > MAX_PLAYERS) {
+            throw new MeldungException("Auf eine Startkarte passen höchstens " + MAX_PLAYERS + " Spieler.");
+        }
         Set<Player> selected = new HashSet<>(players.findAllById(playerIds));
         boolean valid = selected.size() == playerIds.size() && selected.stream().allMatch(p ->
                 team.getPlayers().contains(p) || p.isActive() && p.getClub().equals(team.getClub()));
