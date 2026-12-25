@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -28,16 +29,22 @@ public class LineupDialog extends Dialog {
     private final Paragraph warning = new Paragraph();
     private final Button saveButton;
     private final LocalDate day;
+    private final Set<Player> applicants;
 
-    /** @param lineup the players by row number, starting with 1 */
+    /**
+     * @param applicants players who asked for a place; they are listed first
+     * @param lineup the players by row number, starting with 1
+     */
     public LineupDialog(String title, String saveText, LocalDate day, Collection<Player> available,
-                        Map<Integer, Player> lineup, Consumer<Map<Integer, UUID>> save) {
+                        Set<Player> applicants, Map<Integer, Player> lineup, Consumer<Map<Integer, UUID>> save) {
         this.day = day;
+        this.applicants = applicants;
         setHeaderTitle(title);
         setWidth("min(36rem, 95vw)");
 
         // Players who left the club stay selectable on the cards they are already on.
-        Set<Player> choices = new LinkedHashSet<>(available);
+        Set<Player> choices = new LinkedHashSet<>(available.stream()
+                .sorted(Comparator.comparing(player -> !applicants.contains(player))).toList());
         choices.addAll(lineup.values());
 
         add(new Paragraph(choices.isEmpty()
@@ -84,7 +91,7 @@ public class LineupDialog extends Dialog {
     }
 
     private String describe(Player player) {
-        return player.getName() + " (" + player.getPassNumber() + (player.getPassValidUntil() == null ? ""
+        return player.getName() + (applicants.contains(player) ? " – beworben" : "") + " (" + player.getPassNumber() + (player.getPassValidUntil() == null ? ""
                 : (player.isPassExpiredOn(day) ? ", nur gültig bis " : ", gültig bis ")
                         + player.getPassValidUntilText()) + ")";
     }

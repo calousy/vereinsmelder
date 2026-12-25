@@ -4,7 +4,9 @@ import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import jakarta.annotation.security.PermitAll;
 import org.meisl.vereinsmelder.components.PlayersPanel;
+import org.meisl.vereinsmelder.data.service.LineupService;
 import org.meisl.vereinsmelder.data.service.PlayerService;
+import org.meisl.vereinsmelder.data.service.SpielerkontoService;
 import org.meisl.vereinsmelder.views.competition.CompetitionsView;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Html;
@@ -39,7 +41,8 @@ public class MyClub extends VerticalLayout implements BeforeEnterObserver {
     private final UserService userService;
 
     public MyClub(@Autowired AuthenticatedUser authenticatedUser, UserService userService,
-                  PlayerService playerService) {
+                  PlayerService playerService, LineupService lineupService,
+                  SpielerkontoService spielerkontoService) {
         this.authenticatedUser = authenticatedUser;
         this.userService = userService;
 
@@ -50,7 +53,9 @@ public class MyClub extends VerticalLayout implements BeforeEnterObserver {
         H2 h2 = new H2(user.getManagerOf().getName());
         h2.addClassName(LumoUtility.Margin.Top.NONE);
         TabSheet tabSheet = new TabSheet();
+        tabSheet.add("Wettbewerbe", new ClubCompetitionsPanel(lineupService.vereinsTeams(user.getManagerOf(), user)));
         tabSheet.add("Spieler", new PlayersPanel(user.getManagerOf(), playerService, authenticatedUser));
+        tabSheet.add("Spielerkonten", new PlayerAccountsPanel(user.getManagerOf(), spielerkontoService, authenticatedUser));
         if (user.isAdmin() || user.getRoles().contains(Role.SUPERMANAGER)) {
             tabSheet.add("Benutzer", getUserManagement());
             tabSheet.add("Kontakt", new ContactView());

@@ -29,21 +29,26 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.meisl.vereinsmelder.components.ClubSelectionDialog;
 import org.meisl.vereinsmelder.components.LineupDialog;
 import org.meisl.vereinsmelder.components.Meldungen;
 import org.meisl.vereinsmelder.data.entity.Club;
 import org.meisl.vereinsmelder.data.entity.Competition;
+import org.meisl.vereinsmelder.data.entity.Player;
 import org.meisl.vereinsmelder.data.entity.RegistrationEvent;
 import org.meisl.vereinsmelder.data.entity.Team;
 import org.meisl.vereinsmelder.data.entity.User;
 import org.meisl.vereinsmelder.data.entity.Venue;
+import org.meisl.vereinsmelder.data.service.BewerbungService;
+import org.meisl.vereinsmelder.data.service.BewerbungService.Bewerbung;
 import org.meisl.vereinsmelder.data.service.ClubService;
 import org.meisl.vereinsmelder.data.service.CompetitionService;
 import org.meisl.vereinsmelder.data.service.HistoryService;
 import org.meisl.vereinsmelder.data.service.LineupService;
 import org.meisl.vereinsmelder.data.service.MelderService;
 import org.meisl.vereinsmelder.data.service.PlayerService;
+import org.meisl.vereinsmelder.data.service.SpielerkontoService;
 import org.meisl.vereinsmelder.data.service.VenueService;
 import org.meisl.vereinsmelder.security.AuthenticatedUser;
 import org.meisl.vereinsmelder.views.MainLayout;
@@ -63,13 +68,18 @@ public class CompetitionView extends VerticalLayout implements HasUrlParameter<S
     private final LineupService lineupService;
     private final PlayerService playerService;
     private final HistoryService historyService;
+    private final BewerbungService bewerbungService;
+    private final SpielerkontoService spielerkontoService;
     private final VenueService venueService;
 
     private Competition competition;
 
     public CompetitionView(AuthenticatedUser authenticatedUser, CompetitionService competitionService,
                            ClubService clubService, MelderService melderService, LineupService lineupService,
-                           PlayerService playerService, HistoryService historyService, VenueService venueService) {
+                           PlayerService playerService, HistoryService historyService, VenueService venueService,
+                           BewerbungService bewerbungService, SpielerkontoService spielerkontoService) {
+        this.bewerbungService = bewerbungService;
+        this.spielerkontoService = spielerkontoService;
         this.authenticatedUser = authenticatedUser;
         this.competitionService = competitionService;
         this.clubService = clubService;
@@ -98,10 +108,11 @@ public class CompetitionView extends VerticalLayout implements HasUrlParameter<S
         }
         if (user != null) {
             add(createActions(user, teams));
+            spielerkontoService.spieler(user).ifPresent(player -> add(createApplication(player)));
         }
         add(new Paragraph("Liste gemeldeter Mannschaften - keine Startliste!"), createTeamGrid(user, teams));
         if (user != null && (user.isAdmin() || user.isApprovedFor(user.getManagerOf()))) {
-            add(createHistory(user));
+            add(createApplications(user), createHistory(user));
         }
     }
 
@@ -163,6 +174,10 @@ public class CompetitionView extends VerticalLayout implements HasUrlParameter<S
             button.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
             button.setEnabled(melderService.kannMelden(competition, club, user));
             actions.add(new Span("Mein Verein:"), name, button);
+        } else if (spielerkontoService.konto(user).isPresent()) {
+            if (spielerkontoService.spieler(user).isEmpty()) {
+                actions.add(new Span("Ihr Spielerkonto wartet noch auf die Bestätigung durch einen Manager Ihres Vereins."));
+            }
         } else if (club != null && !user.isAdmin()) {
             actions.add(new Span("Ihr Zugang für " + club.getName() + " wartet noch auf Freigabe durch den "
                     + "Super-Manager des Vereins oder den Administrator."));
@@ -176,6 +191,65 @@ public class CompetitionView extends VerticalLayout implements HasUrlParameter<S
             actions.add(button, new Span("Startkarten: " + handedIn + " von " + teams.size()), print);
         }
         return actions;
+    }
+
+    /** What a player sees about their own application. */
+    private HorizontalLayout createApplication(Player player) {
+        HorizontalLayout layout = new HorizontalLayout();
+        layout.setAlignItems(Alignment.CENTER);
+        layout.setWrap(true);
+        boolean possible = bewerbungService.istMoeglich(competition);
+        switch (bewerbungService.stand(competition.getId(), player)) {
+            case AUFGESTELLT -> layout.add(new Span("Sie sind aufgestellt."
+                    + (possible ? " Falls Sie nicht können, geben Sie bitte Ihrem Verein Bescheid." : "")));
+            case BEWORBEN -> {
+                layout.add(new Span("Sie haben sich um einen Platz beworben."));
+                if (possible) {
+                    layout.add(new Button("Bewerbung zurückziehen", event -> {
+                        Meldungen.versuchen(() -> bewerbungService.zurueckziehen(competition.getId(), currentUser()));
+                        reload();
+                    }));
+                }
+            }
+            case KEINE -> {
+                if (possible) {
+                    Button apply = new Button("Ich möchte spielen", event -> {
+                        Meldungen.versuchen(() -> bewerbungService.bewerben(competition.getId(), currentUser()));
+                        reload();
+                    });
+                    apply.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+                    layout.add(apply);
+                }
+            }
+        }
+        return layout;
+    }
+
+    private Details createApplications(User user) {
+        List<Bewerbung> applications = bewerbungService.bewerbungen(competition.getId(), user);
+        Grid<Bewerbung> grid = new Grid<>();
+        grid.addThemeVariants(GridVariant.LUMO_ROW_STRIPES, GridVariant.LUMO_COMPACT);
+        grid.setAllRowsVisible(true);
+        grid.setEmptyStateText("Noch keine Bewerbungen.");
+        grid.addColumn(application -> application.player().getName()).setHeader("Spieler").setAutoWidth(true);
+        if (user.isAdmin()) {
+            grid.addColumn(application -> application.player().getClub().getName()).setHeader("Verein").setAutoWidth(true);
+        }
+        grid.addColumn(application -> format(application.createdAt())).setHeader("Beworben am").setAutoWidth(true)
+                .setFlexGrow(0);
+        grid.addColumn(application -> application.linedUp() ? "aufgestellt" : "offen").setHeader("Stand")
+                .setAutoWidth(true).setFlexGrow(0);
+        grid.setItems(applications);
+
+        Details details = new Details("Bewerbungen von Spielern (" + applications.size() + ")", grid);
+        details.setOpened(!applications.isEmpty());
+        details.setWidthFull();
+        return details;
+    }
+
+    private Set<Player> applicants(User user) {
+        return bewerbungService.bewerbungen(competition.getId(), user).stream().map(Bewerbung::player)
+                .collect(Collectors.toSet());
     }
 
     private Grid<Team> createTeamGrid(User user, List<Team> teams) {
@@ -250,7 +324,7 @@ public class CompetitionView extends VerticalLayout implements HasUrlParameter<S
     private void openRegistration(Club club) {
         User user = currentUser();
         Meldungen.versuchen(() -> new LineupDialog("Mannschaft melden: " + club.getName(), "Melden",
-                competition.getDate(), playerService.list(club, user), Map.of(), playerIds -> {
+                competition.getDate(), playerService.list(club, user), applicants(user), Map.of(), playerIds -> {
             melderService.melden(competition.getId(), club.getId(), playerIds, currentUser());
             reload();
         }).open());
@@ -259,7 +333,8 @@ public class CompetitionView extends VerticalLayout implements HasUrlParameter<S
     private void openLineup(Team team) {
         User user = currentUser();
         Meldungen.versuchen(() -> new LineupDialog("Startkarte: " + team.getName(), "Speichern",
-                competition.getDate(), playerService.list(team.getClub(), user), team.getLineup(), playerIds -> {
+                competition.getDate(), playerService.list(team.getClub(), user), applicants(user),
+                team.getLineup(), playerIds -> {
             lineupService.speichern(team.getId(), playerIds, currentUser());
             reload();
         }).open());

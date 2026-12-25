@@ -135,6 +135,26 @@ class LineupAndPlayerServiceTest extends DataTest {
     }
 
     @Test
+    void aClubSeesItsUpcomingAndPastCompetitions() {
+        LocalDate today = LocalDate.now(BERLIN);
+        for (Integer days : new Integer[] {-1, 9, -30, 0, null}) {
+            Competition competition = competition(days == null ? null : today.plusDays(days), null);
+            melder.melden(competition.getId(), club.getId(), lineup(), admin);
+        }
+        Team withdrawn = melder.melden(openCompetition().getId(), club.getId(), lineup(), admin);
+        melder.abmelden(withdrawn.getId(), admin);
+        melder.melden(openCompetition().getId(), club("TSV Polling").getId(), lineup(), admin);
+
+        LineupService.ClubTeams teams = lineups.vereinsTeams(club, manager);
+        assertThat(teams.upcoming()).extracting(team -> team.getCompetition().getDate())
+                .containsExactly(today, today.plusDays(9), null);
+        assertThat(teams.past()).extracting(team -> team.getCompetition().getDate())
+                .containsExactly(today.minusDays(1), today.minusDays(30));
+        assertThatThrownBy(() -> lineups.vereinsTeams(club, user(club, Role.USER)))
+                .isInstanceOf(MeldungException.class);
+    }
+
+    @Test
     void playersAreVisibleToTheOwnClubAndAdminOnly() {
         player(club, "20/1");
         assertThat(playerService.list(club, manager)).hasSize(1);
