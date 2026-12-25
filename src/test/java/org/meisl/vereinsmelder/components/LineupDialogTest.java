@@ -8,6 +8,7 @@ import com.vaadin.flow.component.html.Paragraph;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.meisl.vereinsmelder.data.entity.Player;
@@ -31,7 +32,7 @@ class LineupDialogTest {
     }
 
     LineupDialog dialog(LocalDate day, Map<Integer, Player> selected) {
-        return new LineupDialog("Titel", "Speichern", day, List.of(expired, lastDay, unknown), selected, ids -> { });
+        return new LineupDialog("Titel", "Speichern", day, List.of(expired, lastDay, unknown), Set.of(unknown), selected, ids -> { });
     }
 
     static Paragraph warning(Component dialog) {
@@ -42,6 +43,14 @@ class LineupDialogTest {
     @SuppressWarnings("unchecked")
     static List<ComboBox<Player>> rows(Component dialog) {
         return dialog.getChildren().filter(ComboBox.class::isInstance).map(c -> (ComboBox<Player>) c).toList();
+    }
+
+    @Test
+    void listsApplicantsFirstAndMarksThem() {
+        ComboBox<Player> row = rows(dialog(DAY, Map.of())).getFirst();
+        assertThat(row.getListDataView().getItems()).containsExactly(unknown, expired, lastDay);
+        assertThat(row.getItemLabelGenerator().apply(unknown)).contains("beworben");
+        assertThat(row.getItemLabelGenerator().apply(lastDay)).doesNotContain("beworben");
     }
 
     @Test

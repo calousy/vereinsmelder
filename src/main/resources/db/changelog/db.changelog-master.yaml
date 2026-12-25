@@ -84,3 +84,10 @@ databaseChangeLog:
         - sqlFile:
             path: scripts/12-lineup-rows.sql
             relativeToChangelogFile: true
+  - changeSet:
+      id: player_applications
+      author: Klaus Meisl
+      changes:
+        - sqlFile:
+            path: scripts/13-player-applications.sql
+            relativeToChangelogFile: true

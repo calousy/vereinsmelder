@@ -4,6 +4,7 @@ import org.meisl.vereinsmelder.components.Meldungen;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
@@ -18,7 +19,9 @@ import com.vaadin.flow.function.ValueProvider;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import org.meisl.vereinsmelder.data.entity.Club;
+import org.meisl.vereinsmelder.data.entity.PlayerAccount;
 import org.meisl.vereinsmelder.data.entity.User;
+import org.meisl.vereinsmelder.data.service.SpielerkontoService;
 import org.meisl.vereinsmelder.data.service.UserService;
 import org.meisl.vereinsmelder.data.service.exception.WrongPasswordException;
 import org.meisl.vereinsmelder.security.AuthenticatedUser;
@@ -41,7 +44,7 @@ public class UserSettingsView extends VerticalLayout {
     private final TabSheet tabSheet = new TabSheet();
 
     public UserSettingsView(@Autowired AuthenticatedUser authenticatedUser,
-                            UserService userService) {
+                            UserService userService, SpielerkontoService spielerkontoService) {
         this.authenticatedUser = authenticatedUser;
         this.userService = userService;
 
@@ -49,6 +52,7 @@ public class UserSettingsView extends VerticalLayout {
 
         tabSheet.add("Einstellungen", getSettingsForm(user));
         tabSheet.add("Passwort ändern", getPasswordForm(user));
+        tabSheet.add("Spielerkonto", getPlayerForm(user, spielerkontoService));
         tabSheet.setSizeFull();
         addAndExpand(tabSheet);
     }
@@ -95,6 +99,28 @@ public class UserSettingsView extends VerticalLayout {
         userBinder.setBean(user);
 
         return new VerticalLayout(fl, new HorizontalLayout(resetButton, saveButton));
+    }
+
+    private VerticalLayout getPlayerForm(User user, SpielerkontoService service) {
+        Paragraph status = new Paragraph();
+        Runnable refresh = () -> status.setText(service.spieler(user)
+                .map(player -> "Bestätigt: Sie sind " + player.getName() + ". Bewerben können Sie sich beim Wettbewerb.")
+                .orElseGet(() -> service.konto(user).isPresent()
+                        ? "Wartet auf die Bestätigung durch einen Manager Ihres Vereins."
+                        : "Mit Ihrer Passnummer können Sie sich um einen Platz auf der Startkarte bewerben, sobald Ihr "
+                                + "Verein sie bestätigt hat."));
+        TextField passNumber = new TextField("Passnummer");
+        passNumber.setMaxLength(50);
+        passNumber.setValue(service.konto(user).map(PlayerAccount::getPassNumber).orElse(""));
+        Button save = new Button("Speichern", VaadinIcon.DISC.create(), event -> {
+            if (Meldungen.versuchen(() -> service.beantragen(user.getId(), passNumber.getValue()))) {
+                Meldungen.erfolg("Gespeichert.");
+                refresh.run();
+            }
+        });
+        save.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        refresh.run();
+        return new VerticalLayout(status, passNumber, save);
     }
 
     private VerticalLayout getPasswordForm(User user) {
