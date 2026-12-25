@@ -118,14 +118,11 @@ public class CompetitionView extends VerticalLayout implements HasUrlParameter<S
         title.addClassNames(LumoUtility.Margin.Vertical.NONE);
         HorizontalLayout header = new HorizontalLayout(title);
         if (user != null && user.isAdmin()) {
-            Button editButton = new Button(VaadinIcon.EDIT.create(), event -> {
-                EditCompetitionDialog dialog = new EditCompetitionDialog(competition, venueService.list());
-                dialog.addConfirmListener(confirm -> {
-                    competitionService.update(dialog.getCompetition());
-                    reload();
-                });
-                dialog.open();
-            });
+            Button editButton = new Button(VaadinIcon.EDIT.create(), event ->
+                    new EditCompetitionDialog(competition, venueService.list(), changed -> {
+                        competitionService.update(changed);
+                        reload();
+                    }).open());
             editButton.addThemeVariants(ButtonVariant.LUMO_SMALL);
             editButton.setAriaLabel("Wettbewerb bearbeiten");
             header.add(editButton);
