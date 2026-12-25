@@ -19,6 +19,7 @@ import org.meisl.vereinsmelder.views.MainLayout;
 public class PasswordForgottenView extends VerticalLayout {
 
     public PasswordForgottenView(PasswordResetService resetService) {
+        addClassNames("formular", "schmal");
         if (!resetService.isConfigured()) {
             add(new Paragraph("Bitte wenden Sie sich an den Administrator, um ein neues Passwort zu bekommen."));
             return;

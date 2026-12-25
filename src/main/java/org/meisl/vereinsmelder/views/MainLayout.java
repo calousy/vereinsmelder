@@ -9,12 +9,9 @@ import com.vaadin.flow.component.html.*;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.menubar.MenuBar;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.Scroller;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.sidenav.SideNav;
 import com.vaadin.flow.component.sidenav.SideNavItem;
-import com.vaadin.flow.dom.Style;
 import com.vaadin.flow.router.AfterNavigationEvent;
 import com.vaadin.flow.router.AfterNavigationObserver;
 import com.vaadin.flow.router.PageTitle;
@@ -73,12 +70,10 @@ public class MainLayout extends AppLayout implements AfterNavigationObserver {
 
     private void addDrawerContent() {
         var appName = new Span("Vereinsmelder");
-        Style style = appName.getStyle();
-        style.setFontWeight(Style.FontWeight.BOLD);
-        style.setTextAlign(Style.TextAlign.CENTER);
-
-        var header = new VerticalLayout(/*appLogo,*/ appName);
-        header.setAlignItems(FlexComponent.Alignment.CENTER);
+        var logo = new Span();
+        logo.addClassName("logo");
+        var header = new Div(logo, appName);
+        header.addClassName("marke");
 
         Scroller scroller = new Scroller(createNavigation());
 
@@ -89,7 +84,7 @@ public class MainLayout extends AppLayout implements AfterNavigationObserver {
         SideNav nav = new SideNav();
 
         if (accessChecker.hasAccess(CompetitionsView.class)) {
-            nav.addItem(new SideNavItem("Wettbewerbe", CompetitionsView.class, VaadinIcon.GLOBE.create()));
+            nav.addItem(new SideNavItem("Wettbewerbe", CompetitionsView.class, VaadinIcon.TROPHY.create()));
         }
 
         authenticatedUser.get().ifPresent(u -> {
@@ -99,6 +94,7 @@ public class MainLayout extends AppLayout implements AfterNavigationObserver {
             }
             if (roles.contains(Role.ADMIN)) {
                 SideNavItem stammdaten = new SideNavItem("Stammdaten");
+                stammdaten.setPrefixComponent(VaadinIcon.COG_O.create());
                 nav.addItem(stammdaten);
                 stammdaten.addItem(new SideNavItem("Benutzer", UsersView.class, VaadinIcon.USERS.create()));
                 stammdaten.addItem(new SideNavItem("Vereine", ClubsView.class, VaadinIcon.FLAG.create()));
@@ -107,7 +103,7 @@ public class MainLayout extends AppLayout implements AfterNavigationObserver {
         });
 
         if (accessChecker.hasAccess(AboutView.class)) {
-            nav.addItem(new SideNavItem("About", AboutView.class, VaadinIcon.FILE.create()));
+            nav.addItem(new SideNavItem("Über", AboutView.class, VaadinIcon.INFO_CIRCLE_O.create()));
 
         }
         return nav;
@@ -115,6 +111,7 @@ public class MainLayout extends AppLayout implements AfterNavigationObserver {
 
     private Footer createFooter() {
         Footer layout = new Footer();
+        layout.addClassName("konto");
 
         Optional<User> maybeUser = authenticatedUser.get();
         if (maybeUser.isPresent()) {
@@ -130,9 +127,7 @@ public class MainLayout extends AppLayout implements AfterNavigationObserver {
             div.add(avatar);
             div.add(user.getName());
             div.add(new Icon("lumo", "dropdown"));
-            div.getElement().getStyle().set("display", "flex");
-            div.getElement().getStyle().set("align-items", "center");
-            div.getElement().getStyle().set("gap", "var(--lumo-space-s)");
+            div.addClassNames(LumoUtility.Display.FLEX, LumoUtility.AlignItems.CENTER, LumoUtility.Gap.SMALL);
             userName.add(div);
             SubMenu subMenu = userName.getSubMenu();
             subMenu.addItem("Einstellungen", e -> getUI()
@@ -145,7 +140,8 @@ public class MainLayout extends AppLayout implements AfterNavigationObserver {
         } else {
             Anchor loginLink = new Anchor("login", "Anmelden");
             Anchor registerLink = new Anchor("register", "Jetzt registrieren!");
-            registerLink.setClassName(LumoUtility.FontSize.XSMALL);
+            loginLink.addClassName("anmelden");
+            registerLink.setClassName(LumoUtility.FontSize.SMALL);
             layout.add(loginLink, registerLink);
         }
 

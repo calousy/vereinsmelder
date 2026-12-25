@@ -25,6 +25,7 @@ public class NewPasswordView extends VerticalLayout implements HasUrlParameter<S
 
     public NewPasswordView(PasswordResetService resetService) {
         this.resetService = resetService;
+        addClassNames("formular", "schmal");
     }
 
     @Override

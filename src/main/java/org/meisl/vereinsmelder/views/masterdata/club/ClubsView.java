@@ -15,7 +15,6 @@ import com.vaadin.flow.component.Text;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
@@ -49,14 +48,13 @@ public class ClubsView extends VerticalLayout {
         this.clubService = clubService;
 
         grid = new Grid<>();
-        grid.addThemeVariants(GridVariant.LUMO_ROW_STRIPES, GridVariant.LUMO_COMPACT);
-        grid.addColumn(Club::getName).setHeader("Name");
+        grid.addColumn(Club::getName).setHeader("Name").setAutoWidth(true);
         grid.addComponentColumn(club -> {
                     Set<User> managers = club.getManagers() == null ? new HashSet<>() : club.getManagers();
                     String join = String.join("; ", managers.stream().map(User::getName).toList());
                     return new Text(join);
                 })
-                .setHeader("Managers");
+                .setHeader("Manager");
         grid.addComponentColumn(club -> {
             Button button = new Button("Spieler", event -> {
                 Dialog dialog = new Dialog("Spieler: " + club.getName());
@@ -65,18 +63,18 @@ public class ClubsView extends VerticalLayout {
                 dialog.getFooter().add(new Button("Schließen", close -> dialog.close()));
                 dialog.open();
             });
-            button.addThemeVariants(ButtonVariant.LUMO_SMALL);
+            button.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
             return button;
         }).setFlexGrow(0).setAutoWidth(true);
         grid.addComponentColumn(club -> {
             Button button = new Button(VaadinIcon.EDIT.create());
-            button.addThemeVariants(ButtonVariant.LUMO_SMALL);
+            button.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
             button.addClickListener(listener -> editClub(club));
             return button;
         }).setFlexGrow(0).setAutoWidth(true);
         grid.addComponentColumn(club -> {
             Button button = new Button(VaadinIcon.TRASH.create());
-            button.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_SMALL);
+            button.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_SMALL);
             return button;
         }).setFlexGrow(0).setAutoWidth(true);
 
@@ -99,7 +97,8 @@ public class ClubsView extends VerticalLayout {
         grid.setEmptyStateText("Kein Verein gefunden.");
         nameFilter.addValueChangeListener(event -> clubs.refreshAll());
 
-        Button addButton = new Button(VaadinIcon.PLUS.create());
+        Button addButton = new Button("Verein anlegen", VaadinIcon.PLUS.create());
+        addButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         addButton.addClickListener(event -> editClub(new Club()));
 
         Button importButton = new Button("Spieler aus Passliste übernehmen", VaadinIcon.REFRESH.create());

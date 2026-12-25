@@ -53,8 +53,9 @@ public class UserSettingsView extends VerticalLayout {
         tabSheet.add("Einstellungen", getSettingsForm(user));
         tabSheet.add("Passwort ändern", getPasswordForm(user));
         tabSheet.add("Spielerkonto", getPlayerForm(user, spielerkontoService));
-        tabSheet.setSizeFull();
-        addAndExpand(tabSheet);
+        tabSheet.setWidthFull();
+        addClassName("formular");
+        add(tabSheet);
     }
 
     private VerticalLayout getSettingsForm(User user) {
@@ -65,13 +66,18 @@ public class UserSettingsView extends VerticalLayout {
         EmailField email = new EmailField();
         TextField clubSelect = new TextField();
         fl.setColspan(usernameTf, 2);
-        fl.addFormItem(usernameTf, "Benutzername");
-        fl.addFormItem(firstnameTf, "Vorname");
-        fl.addFormItem(lastnameTf, "Nachname");
-        fl.addFormItem(email, "E-Mail");
-        fl.addFormItem(clubSelect, "Mein Verein");
+        usernameTf.setLabel("Benutzername");
+        fl.add(usernameTf);
+        firstnameTf.setLabel("Vorname");
+        fl.add(firstnameTf);
+        lastnameTf.setLabel("Nachname");
+        fl.add(lastnameTf);
+        email.setLabel("E-Mail");
+        fl.add(email);
+        clubSelect.setLabel("Mein Verein");
+        fl.add(clubSelect);
 
-        Button saveButton = new Button("Speichern", VaadinIcon.DISC.create());
+        Button saveButton = new Button("Speichern", VaadinIcon.CHECK.create());
         saveButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         saveButton.addClickListener(listener -> {
             if (Meldungen.versuchen(() -> userService.updateProfile(user.getId(), user.getFirstname(),
@@ -112,7 +118,7 @@ public class UserSettingsView extends VerticalLayout {
         TextField passNumber = new TextField("Passnummer");
         passNumber.setMaxLength(50);
         passNumber.setValue(service.konto(user).map(PlayerAccount::getPassNumber).orElse(""));
-        Button save = new Button("Speichern", VaadinIcon.DISC.create(), event -> {
+        Button save = new Button("Speichern", VaadinIcon.CHECK.create(), event -> {
             if (Meldungen.versuchen(() -> service.beantragen(user.getId(), passNumber.getValue()))) {
                 Meldungen.erfolg("Gespeichert.");
                 refresh.run();
@@ -128,16 +134,18 @@ public class UserSettingsView extends VerticalLayout {
         PasswordField newPasswordField1 = new PasswordField();
         PasswordField newPasswordField2 = new PasswordField();
         FormLayout fl = new FormLayout();
-        FormLayout.FormItem oldPasswordFormItem = fl.addFormItem(passwordField, "Altes Passwort");
-        fl.setColspan(oldPasswordFormItem, 2);
-        fl.addFormItem(newPasswordField1, "Neues Passwort");
-        fl.addFormItem(newPasswordField2, "Neues Passwort wiederholen");
+        passwordField.setLabel("Altes Passwort");
+        fl.add(passwordField, 2);
+        newPasswordField1.setLabel("Neues Passwort");
+        fl.add(newPasswordField1);
+        newPasswordField2.setLabel("Neues Passwort wiederholen");
+        fl.add(newPasswordField2);
 
         passwordField.setRequired(true);
         newPasswordField1.setRequired(true);
         newPasswordField2.setRequired(true);
 
-        Button saveButton = new Button("Speichern", VaadinIcon.DISC.create());
+        Button saveButton = new Button("Speichern", VaadinIcon.CHECK.create());
         saveButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         saveButton.addClickListener(listener -> {
             passwordField.setInvalid(false);

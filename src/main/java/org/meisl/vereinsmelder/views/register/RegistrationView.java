@@ -1,5 +1,6 @@
 package org.meisl.vereinsmelder.views.register;
 
+import com.vaadin.flow.component.html.Paragraph;
 import org.meisl.vereinsmelder.components.Meldungen;
 import org.meisl.vereinsmelder.views.login.LoginView;
 import com.vaadin.flow.component.button.Button;
@@ -49,23 +50,31 @@ public class RegistrationView extends VerticalLayout {
         Page<Club> list = clubService.list(Pageable.unpaged());
         clubSelect.setItems(list.stream().toList());
         clubSelect.setItemLabelGenerator(Club::getName);
-        fl.addFormItem(usernameTf, "Benutzername");
-        fl.addFormItem(email, "E-Mail");
-        fl.addFormItem(firstnameTf, "Vorname");
-        fl.addFormItem(lastnameTf, "Nachname");
-        fl.addFormItem(clubSelect, "Mein Verein");
+        usernameTf.setLabel("Benutzername");
+        fl.add(usernameTf);
+        email.setLabel("E-Mail");
+        fl.add(email);
+        firstnameTf.setLabel("Vorname");
+        fl.add(firstnameTf);
+        lastnameTf.setLabel("Nachname");
+        fl.add(lastnameTf);
+        clubSelect.setLabel("Mein Verein");
+        fl.add(clubSelect);
 
         TextField passNumber = new TextField();
         passNumber.setMaxLength(50);
         passNumber.setHelperText("Nur für Spieler, die sich um einen Platz auf der Startkarte bewerben wollen");
-        fl.addFormItem(passNumber, "Passnummer");
+        passNumber.setLabel("Passnummer");
+        fl.add(passNumber);
 
         PasswordField passwordField = new PasswordField();
-        fl.addFormItem(passwordField, "Passwort");
+        passwordField.setLabel("Passwort");
+        fl.add(passwordField);
         PasswordField passwordField2 = new PasswordField();
-        fl.addFormItem(passwordField2, "Passwort wiederholen");
+        passwordField2.setLabel("Passwort wiederholen");
+        fl.add(passwordField2);
 
-        Button saveButton = new Button("Registrieren", VaadinIcon.DISC.create());
+        Button saveButton = new Button("Registrieren", VaadinIcon.CHECK.create());
         saveButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         saveButton.addClickListener(listener -> {
             if (!passwordField.getValue().equals(passwordField2.getValue())) {
@@ -96,7 +105,9 @@ public class RegistrationView extends VerticalLayout {
             }
         });
 
-        add(fl, saveButton);
+        addClassName("formular");
+        add(new Paragraph("Mit einem Konto melden Sie Mannschaften für Ihren Verein oder bewerben sich als Spieler."),
+                fl, saveButton);
 
         userBinder.forField(usernameTf).asRequired().bind(User::getUsername, User::setUsername);
         userBinder.bind(firstnameTf, User::getFirstname, User::setFirstname);

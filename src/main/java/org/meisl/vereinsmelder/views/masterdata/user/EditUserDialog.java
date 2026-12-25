@@ -43,10 +43,14 @@ public class EditUserDialog extends ConfirmDialog {
         TextField lastnameTf = new TextField();
         EmailField email = new EmailField();
         ComboBox<Club> clubSelect = getClubComboBox(clubService);
-        fl.addFormItem(usernameTf, "Benutzername");
-        fl.addFormItem(firstnameTf, "Vorname");
-        fl.addFormItem(lastnameTf, "Nachname");
-        fl.addFormItem(email, "E-Mail");
+        usernameTf.setLabel("Benutzername");
+        fl.add(usernameTf);
+        firstnameTf.setLabel("Vorname");
+        fl.add(firstnameTf);
+        lastnameTf.setLabel("Nachname");
+        fl.add(lastnameTf);
+        email.setLabel("E-Mail");
+        fl.add(email);
         fl.add(clubSelect);
         CheckboxGroup<Role> roleSelect = new CheckboxGroup<>("Rollen");
         roleSelect.setItems(Role.MANAGER, Role.SUPERMANAGER, Role.ADMIN);
