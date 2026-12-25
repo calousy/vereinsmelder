@@ -25,6 +25,7 @@ import org.meisl.vereinsmelder.data.entity.Competition;
 import org.meisl.vereinsmelder.data.entity.Team;
 import org.meisl.vereinsmelder.data.filter.CompetitionFilter;
 import org.meisl.vereinsmelder.data.service.CompetitionService;
+import org.meisl.vereinsmelder.data.service.VenueService;
 import org.meisl.vereinsmelder.security.AuthenticatedUser;
 import org.meisl.vereinsmelder.views.MainLayout;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,14 +39,16 @@ import java.util.List;
 public class CompetitionsView extends VerticalLayout {
 
     private final CompetitionService competitionService;
+    private final VenueService venueService;
     private final Grid<Competition> grid;
     private final ConfigurableFilterDataProvider<Competition, Void, CompetitionFilter> filteredData;
     private Grid.Column<Competition> editColumn;
 
 
     public CompetitionsView(@Autowired AuthenticatedUser authenticatedUser,
-                            CompetitionService competitionService) {
+                            CompetitionService competitionService, VenueService venueService) {
         this.competitionService = competitionService;
+        this.venueService = venueService;
 
         grid = new Grid<>();
         grid.addThemeVariants(GridVariant.LUMO_ROW_STRIPES, GridVariant.LUMO_COMPACT);
@@ -57,9 +60,11 @@ public class CompetitionsView extends VerticalLayout {
         });
         Grid.Column<Competition> dateColumn = grid.addColumn(new LocalDateRenderer<>(Competition::getDate)).setHeader("Datum")
                 .setAutoWidth(true).setResizable(true).setKey("date").setSortable(true);
-        grid.addColumn(Competition::getName).setHeader("Name").setResizable(true);
+        grid.addColumn(Competition::getName).setHeader("Name").setAutoWidth(true).setResizable(true);
         grid.addColumn(Competition::getCategory).setHeader("Kategorie").setAutoWidth(true)
                 .setFlexGrow(0).setResizable(true);
+        grid.addColumn(competition -> competition.getVenue() == null ? "" : competition.getVenue().getName())
+                .setHeader("Ort").setAutoWidth(true).setResizable(true);
         grid.addColumn(new LocalDateTimeRenderer<>(Competition::getRegistrationEnd))
                 .setHeader("Meldefrist").setAutoWidth(true).setResizable(true);
         grid.addColumn(comp -> comp.getTeams().stream()
@@ -98,7 +103,7 @@ public class CompetitionsView extends VerticalLayout {
     }
 
     private void editCompetition(Competition competition) {
-        EditCompetitionDialog dialog = new EditCompetitionDialog(competition);
+        EditCompetitionDialog dialog = new EditCompetitionDialog(competition, venueService.list());
         dialog.addConfirmListener(confirmEvent -> {
             competitionService.update(competition);
             grid.getDataProvider().refreshAll();

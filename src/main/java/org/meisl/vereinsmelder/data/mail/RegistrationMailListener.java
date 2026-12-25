@@ -38,6 +38,9 @@ public class RegistrationMailListener {
         if (mail.date() != null) {
             text.append("Datum: ").append(DATE.format(mail.date())).append('\n');
         }
+        if (mail.venue() != null) {
+            text.append("Ort: ").append(mail.venue()).append('\n');
+        }
         if (mail.registrationEnd() != null) {
             text.append("Meldefrist: ").append(DATE_TIME.format(mail.registrationEnd())).append(" Uhr\n");
         }

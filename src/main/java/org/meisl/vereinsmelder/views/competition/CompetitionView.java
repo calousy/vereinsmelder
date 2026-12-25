@@ -1,6 +1,7 @@
 package org.meisl.vereinsmelder.views.competition;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.Text;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
@@ -36,12 +37,14 @@ import org.meisl.vereinsmelder.data.entity.Competition;
 import org.meisl.vereinsmelder.data.entity.RegistrationEvent;
 import org.meisl.vereinsmelder.data.entity.Team;
 import org.meisl.vereinsmelder.data.entity.User;
+import org.meisl.vereinsmelder.data.entity.Venue;
 import org.meisl.vereinsmelder.data.service.ClubService;
 import org.meisl.vereinsmelder.data.service.CompetitionService;
 import org.meisl.vereinsmelder.data.service.HistoryService;
 import org.meisl.vereinsmelder.data.service.LineupService;
 import org.meisl.vereinsmelder.data.service.MelderService;
 import org.meisl.vereinsmelder.data.service.PlayerService;
+import org.meisl.vereinsmelder.data.service.VenueService;
 import org.meisl.vereinsmelder.security.AuthenticatedUser;
 import org.meisl.vereinsmelder.views.MainLayout;
 
@@ -60,12 +63,13 @@ public class CompetitionView extends VerticalLayout implements HasUrlParameter<S
     private final LineupService lineupService;
     private final PlayerService playerService;
     private final HistoryService historyService;
+    private final VenueService venueService;
 
     private Competition competition;
 
     public CompetitionView(AuthenticatedUser authenticatedUser, CompetitionService competitionService,
                            ClubService clubService, MelderService melderService, LineupService lineupService,
-                           PlayerService playerService, HistoryService historyService) {
+                           PlayerService playerService, HistoryService historyService, VenueService venueService) {
         this.authenticatedUser = authenticatedUser;
         this.competitionService = competitionService;
         this.clubService = clubService;
@@ -73,6 +77,7 @@ public class CompetitionView extends VerticalLayout implements HasUrlParameter<S
         this.lineupService = lineupService;
         this.playerService = playerService;
         this.historyService = historyService;
+        this.venueService = venueService;
     }
 
     @Override
@@ -88,6 +93,9 @@ public class CompetitionView extends VerticalLayout implements HasUrlParameter<S
 
         removeAll();
         add(createHeader(user), createDates());
+        if (competition.getVenue() != null) {
+            add(createVenue(competition.getVenue()));
+        }
         if (user != null) {
             add(createActions(user, teams));
         }
@@ -111,7 +119,7 @@ public class CompetitionView extends VerticalLayout implements HasUrlParameter<S
         HorizontalLayout header = new HorizontalLayout(title);
         if (user != null && user.isAdmin()) {
             Button editButton = new Button(VaadinIcon.EDIT.create(), event -> {
-                EditCompetitionDialog dialog = new EditCompetitionDialog(competition);
+                EditCompetitionDialog dialog = new EditCompetitionDialog(competition, venueService.list());
                 dialog.addConfirmListener(confirm -> {
                     competitionService.update(dialog.getCompetition());
                     reload();
@@ -138,6 +146,11 @@ public class CompetitionView extends VerticalLayout implements HasUrlParameter<S
             text.append("Die Meldung ist geschlossen.");
         }
         return new Span(text.toString().strip());
+    }
+
+    private static Span createVenue(Venue venue) {
+        return new Span(new Text("Ort: " + venue.getDescription() + " "),
+                new Anchor(venue.getMapLink(), "Karte", AnchorTarget.BLANK));
     }
 
     private HorizontalLayout createActions(User user, List<Team> teams) {
