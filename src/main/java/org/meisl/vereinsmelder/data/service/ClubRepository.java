@@ -10,4 +10,6 @@ import java.util.UUID;
 public interface ClubRepository extends JpaRepository<Club, UUID> {
 
     Page<Club> findByNameContainingIgnoreCase(String name, Pageable pageable);
+
+    long countByNameContainingIgnoreCase(String name);
 }
